@@ -2,6 +2,6 @@
 We take a closer look at the following topics.
 
 - [[Pattern Matching]]
-- [[Sequenced Collections]]
 - [[Virtual Threads]]
+- [[Sequenced Collections]]
 - [[String Templates]]
