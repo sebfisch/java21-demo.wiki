@@ -333,8 +333,8 @@ public final class Simplification {
 All uninteresting cases are collapsed into a single default case for each definition.
 This brevity comes with a catch,
 because now the compiler cannot help us, if we accidentally forget to handle a case.
-However, in this example, expressing that all uninteresting cases should be handled in the same way
-(not changing anything) seems preferable to listing them all.
+Here, however, expressing that all uninteresting cases should be handled in the same way
+(not changing anything) is clearer than listing them all.
 
 We can now combine both transformations in a single definition.
 ```java
