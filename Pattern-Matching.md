@@ -266,7 +266,7 @@ Here is the implementation of `withNested` within the `Neg` record.
         }
 ```
 The result is a new instance of `Neg` with the given argument as nested expression.
-The records `Add`, `Sub`, `Mul`, and `Div` can be adjusted in a similar way,
+The records `Add`, `Sub`, `Mul`, and `Div` can be extended in a similar way,
 overriding the two-parameter version of `withNested`.
 Future versions of Java might support [record reconstruction](https://mail.openjdk.org/pipermail/amber-spec-experts/2022-June/003461.html)
 making the definitions of `withNested` obsolete.
