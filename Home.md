@@ -14,7 +14,7 @@ with interfaces for collections that have a defined order of elements, unifying 
 There also is a preview feature supporting embedded expressions in literal text 
 in a way that systematically avoids common pitfalls with string interpolation.
 JDK 21 has additional preview features related to pattern matching, concurrency, and more,
-but we leave those out to be discussed elsewhere.
+but we leave those to be discussed elsewhere.
 
 This demo uses example programs to show how the mentioned features enable new ways to write programs.
 It contains tasks to extend those programs so you can run your own experiments.
