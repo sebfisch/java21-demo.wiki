@@ -156,7 +156,7 @@ public sealed interface Expr {
     }
 }
 ```
-When we pass a consumer to this method, the consumer is called for each included expression - including the original one and all nested expressions.
+The consumer passed to this method is called for each included expression - the original one and all nested expressions.
 We can test this method by counting how often a passed consumer is called.
 ```java
     @Test
