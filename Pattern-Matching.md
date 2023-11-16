@@ -4,7 +4,7 @@ Pattern matching is a feature that found its way from functional programming int
 It is often used with (but not limited to) [algebraic data types](https://sebfisch.github.io/java-data/)
 where patterns are used to distinguish different variants of sum types (or union types) 
 as well as extracting components from product types (like records.)
-The definition of algebraic data types in Java is much simpler 
+Defining algebraic data types in Java is much simpler 
 since [Records](https://openjdk.org/jeps/395) and [Sealed Classes](https://openjdk.org/jeps/409) have been available.
 In JDK 21 [Record Patterns](https://openjdk.org/jeps/440) and [Pattern Matching for switch](https://openjdk.org/jeps/441)
 are a significant step forward for processing the data types that can be defined since JDK 17.
