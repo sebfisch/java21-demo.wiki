@@ -297,7 +297,8 @@ public final class Simplification {
             case Expr.Unary e  -> e.withNested(cancelMul(e.nested()));
             case Expr.Binary e -> e.withNested(cancelMul(e.left()), cancelMul(e.right()));
         };
-    }}
+    }
+}
 ```
 Here, only the first case is interesting and the remaining three cases are very similar to the definition before.
 
