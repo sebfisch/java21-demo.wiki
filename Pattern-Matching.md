@@ -1,5 +1,431 @@
-There are several new features for pattern matching:
+# Pattern Matching
 
-- [Record Patterns](https://openjdk.org/jeps/440)
-- [Pattern Matching for switch](https://openjdk.org/jeps/441)
-- [Unnamed Patterns and Variables (Preview)](https://openjdk.org/jeps/443)
+Pattern matching is a feature that found its way from functional programming into Java.
+It is often used with (but not limited to) [algebraic data types](https://sebfisch.github.io/java-data/)
+where patterns are used to distinguish different variants of sum types (or union types) 
+as well as extracting components from product types (like records.)
+The definition of algebraic data types in Java is much simpler 
+since [Records](https://openjdk.org/jeps/395) and [Sealed Classes](https://openjdk.org/jeps/409) have been available.
+In JDK 21 [Record Patterns](https://openjdk.org/jeps/440) and [Pattern Matching for switch](https://openjdk.org/jeps/441)
+are a significant step forward for processing the data types that can be defined since JDK 17.
+
+## Arithmetic Expressions
+
+A famous example for algebraic data types defines different variants of arithmetic expressions as recursive type with different numbers of nested expressions depending on the variant.
+
+In Java, we can define such a type as a sealed interface with nested definitions for the variants.
+```java
+public sealed interface Expr {
+    public sealed interface Const extends Expr permits Small, Num {}
+    public enum Small implements Const { ZERO, ONE }
+    public record Num(int value) implements Const {}
+    // more variants to follow
+}
+```
+This initial part of the definition shows that variants can be other sealed interfaces
+as well as enums or records implementing them.
+For demonstration purposes, we define two special constants as enum values
+and also define a record with an `int` component to represent constants with an arbitrary value.
+
+There are more complex types of expressions that contain an operator. 
+We can distinguish them by how many nested expressions they contain.
+```java
+public sealed interface Expr {
+    // previous variants omitted
+    public sealed interface OpExpr extends Expr permits Unary, Binary {
+        String op();
+    }
+    public sealed interface Unary extends OpExpr permits Neg {
+        Expr nested();
+    }
+    public sealed interface Binary extends OpExpr permits Add, Sub, Mul, Div {
+        Expr left();
+        Expr right();
+    }
+    // more variants to follow
+}
+```
+We define corresponding interfaces including methods like `op`, `nested`, `left`, and `right` that we expect certain variants to implement.
+The remaining variants can be implemented as records.
+```java
+public sealed interface Expr {
+    // previous variants omitted
+    public record Neg(Expr nested) implements Unary {
+        public String op() { return "-"; }
+    }
+    public record Add(Expr left, Expr right) implements Binary {
+        public String op() { return "+"; }
+    }
+    // similar definitions for Sub, Mul, and Div omitted
+}
+```
+Note that we do not need to override the methods `nested`, `left`, and `right` defined by the `Unary` and `Binary` interfaces,
+because the record definitions provide these methods automatically based on their components.
+We only override the method `op` which has a different implementation for each variant.
+As an alternative to modeling binary expressions with different operators as different record types,
+we could instead define a single record `Binary` with an additional component for the string representation of the operator.
+The advantage of the presented design is that we can use more specific patterns for more specific expressions when needed. 
+
+### Simple Example of Pattern Matching
+
+To demonstrate different aspects of pattern matching we define a default method for formatting an arithmetic expression using a `switch` expression.
+```java
+public sealed interface Expr {
+    // variants omitted
+    default String format() {
+        return switch (this) {
+            case Small.ZERO     -> "0";
+            case Small.ONE      -> "1";
+            case Num(var value) -> Integer.toString(value);
+            case Neg(var e)     -> "-%s".formatted(e.format());
+            case Binary bin     -> "(%s %s %s)".formatted(bin.left().format(), bin.op(), bin.right().format());
+        };
+    }
+}
+```
+There are several notable aspects of this definition.
+1. The compiler verifies that we have covered all cases because we have not written a `default` case. Omitting the `default` case is preferred exactly for this reason.
+1. The first two cases use fully qualified enum constants which are now supported as case constants.
+1. The next two cases use record patterns to not only check for the corresponding variant but also extract components. We could use concrete type declarations for the components but instead use type inference with `var`.
+1. The final case covers multiple variants using a type pattern, so we do not have to duplicate the right-hand side for each binary expression type.
+1. We could use a type pattern for all unary expressions too but prefer not to cover possible future variants where the operator is not written in front of the nested expression.
+
+### Interlude: Random Testing
+
+We can check that `format` works for a simple expression with a unit test.
+```java
+    @Test
+    public void testFormattingSimpleExpression() {
+        final Expr expr = new Expr.Add(Expr.Small.ONE, new Expr.Num(2));
+        final String string = "(1 + 2)";
+        assertEquals(string, expr.format());
+    }
+```
+This repository comes with a [Parser](https://github.com/sebfisch/java21-demo/blob/latest/src/main/java/sebfisch/expressions/Parser.java) for the defined expressions type,
+and we can check that when parsing and then formatting (or the other way around) the result is the same value we started with, at least for some expressions and strings.
+```java
+    @Test
+    public void testFormattingParsedExpr() {
+        final String string = "(1 + 2)";
+        assertEquals(string, new Parser(string).parseExpression().format());
+    }
+    @Test
+    public void testParsingFormattedExpr() {
+        final Expr expr = new Parser("(1 + 2)").parseExpression();
+        assertEquals(expr, new Parser(expr.format()).parseExpression());
+    }
+```
+This repository also comes with a random [Generator](https://github.com/sebfisch/java21-demo/blob/latest/src/main/java/sebfisch/expressions/Generator.java) for the defined expression type,
+and we can use it to check that formatting an expression and then parsing the result results in the original expression for a large number of randomly generated expressions.
+```java
+    private static final Generator GEN = new Generator();
+    public static Stream<Expr> randomExpression() {
+        return Stream.generate(GEN::randomExpr).limit(1000);
+    }
+    @ParameterizedTest
+    @MethodSource("randomExpression")
+    public void parsedIsSameAsFormatted(Expr expr) {
+        assertEquals(expr, new Parser(expr.format()).parseExpression());
+    }
+```
+
+### Recursive Traversals
+
+The definition of our type `Expr` for arithmetic expressions is recursive because variants implementing `OpExpr` contain nested expressions of type `Expr`.
+As a result, many operations on expressions (like `format` above) are recursive.
+
+Complex recursive operations can often be implemented in terms of simpler and/or more general ones. 
+For example, the following operation for traversing all nested expressions included in a single value of type `Expr` will turn out useful.
+
+```java
+public sealed interface Expr {
+    // previous definitions omitted
+    default void forEachIncluded(final Consumer<Expr> action) {
+        action.accept(this);
+        switch (this) {
+            case Unary self -> {
+                self.nested().forEachIncluded(action);
+            }
+            case Binary self -> {
+                self.left().forEachIncluded(action);
+                self.right().forEachIncluded(action);
+            }
+            default -> {
+            }
+        }
+    }
+}
+```
+When we pass a consumer to this method, the consumer is called for each included expression - including the original one and all nested expressions.
+We can test this method by counting how often a passed consumer is called.
+```java
+    @Test
+    public void testTraversingSimpleExpression() {
+        final Expr expr = new Expr.Add(Expr.Small.ONE, new Expr.Num(2));
+        AtomicInteger counter = new AtomicInteger(0);
+        expr.forEachIncluded(e -> { counter.incrementAndGet(); });
+        assertEquals(3, counter.intValue());
+    }
+```
+Java provides [Streams](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/stream/package-summary.html) to transform and consume multiple elements in a functional style.
+The following definition enables stream programming for expressions included in a single value of type `Expr`.
+```java
+public sealed interface Expr {
+    // previous definitions omitted
+    default Stream<Expr> included() {
+        return Stream.of(this).mapMulti(Expr::forEachIncluded);
+    }
+}
+```
+Here, [`mapMulti`](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/stream/Stream.html#mapMulti(java.util.function.BiConsumer)) is an imperative version of `flatMap` that expects a binary consumer as argument.
+We could rewrite the passed method reference `Expr::forEachIncluded` as follows, to clarify the signature.
+```java
+(expr, addToStream) -> expr.forEachIncluded(addToStream)
+```
+Using the `included` method on expressions, we can now implement more traversals as a stream pipeline.
+For example, we could define the size of an expression as the number of operators it contains, 
+and implement this notion as another method for the `Expr` type.
+```java
+public sealed interface Expr {
+    // previous definitions omitted
+    default long size() {
+        return included().filter(e -> e instanceof OpExpr).count();
+    }
+}
+```
+Incidentally, our random generator for expressions supports a `size` parameter.
+By checking it for small size values,
+we can test that the generator uses the same notion of size implemented by the `size` method.
+```java
+    private record ExprWithSize(Expr expr, int size) {}
+    public static Stream<ExprWithSize> smallRandomExpression() {
+        return IntStream.range(0, 100).boxed().mapMulti((size, addToStream) -> {
+            IntStream.range(0, 10).forEach(unused -> {
+                addToStream.accept(new ExprWithSize(GEN.randomExpr(size), size));
+            });
+        });
+    }
+    @ParameterizedTest
+    @MethodSource("smallRandomExpression")
+    public void generatedHasCorrectSize(ExprWithSize e) {
+        assertEquals(e.size(), e.expr().size());
+    }
+```
+
+### Recursive Transformations
+
+Operations that transform an expression into another expression are a special case of recursive traversals.
+Our `Expr` type is immutable, so we cannot transform an arithmetic expression in place using `forEachIncluded`.
+However, we can define functions that take an expression as argument and return another expression as result.
+
+Here is an example of a function that replaces all occurrences of `Num(0)` with `Small.ZERO` and `Num(1)` with `Small.ONE`.
+```java
+public final class Simplification {
+    static Expr normalizeConst(Expr expr) {
+        return switch (expr) {
+            case Expr.Num(var value) when value == 0 -> Expr.Small.ZERO;
+            case Expr.Num(var value) when value == 1 -> Expr.Small.ONE;
+            case Expr.Const e           -> e;
+            case Expr.Neg(var e)        -> new Expr.Neg(normalizeConst(e));
+            case Expr.Add(var l, var r) -> new Expr.Add(normalizeConst(l), normalizeConst(r));
+            case Expr.Sub(var l, var r) -> new Expr.Sub(normalizeConst(l), normalizeConst(r));
+            case Expr.Mul(var l, var r) -> new Expr.Mul(normalizeConst(l), normalizeConst(r));
+            case Expr.Div(var l, var r) -> new Expr.Div(normalizeConst(l), normalizeConst(r));
+        };
+    }
+}
+```
+This definition is much longer than the verbal description preceding it,
+because only the first two cases are interesting.
+They use a *guard* to check the component of the `Num` record in order to decide if the expression should be normalized.
+Future versions of Java might support constants as nested patterns,
+which would make the guards obsolete in the first two cases.
+The third case overlaps with the previous cases and covers constants that cannot be normalized in the described way.
+The remaining cases handle the recursive transformation of nested expressions.
+
+In order to unify the recursive cases,
+we can add an additional method to the interfaces `Unary` and `Binary` as follows.
+```java
+public sealed interface Expr {
+    // other variants omitted
+    public sealed interface Unary extends OpExpr permits Neg {
+        Expr nested();
+        Expr withNested(Expr nested);
+    }
+    public sealed interface Binary extends OpExpr permits Add, Sub, Mul, Div {
+        Expr left();
+        Expr right();
+        Expr withNested(Expr left, Expr right);
+    }
+}
+```
+Here is the implementation of `withNested` within the `Neg` record.
+```java
+        public Expr withNested(Expr nested) {
+            return new Neg(nested);
+        }
+```
+The result is a new instance of `Neg` with the given argument as nested expression.
+The records `Add`, `Sub`, `Mul`, and `Div` can be adjusted in a similar way,
+overriding the two-parameter version of `withNested`.
+Future versions of Java might support [record reconstruction](https://mail.openjdk.org/pipermail/amber-spec-experts/2022-June/003461.html)
+making the definitions of `withNested` obsolete.
+
+Now we can replace the last five cases in `normalizeConst` with two new ones.
+```java
+public final class Simplification {
+    static Expr normalizeConst(Expr expr) {
+        return switch (expr) {
+            case Expr.Num(var value) when value == 0 -> Expr.Small.ZERO;
+            case Expr.Num(var value) when value == 1 -> Expr.Small.ONE;
+            case Expr.Const e  -> e;
+            case Expr.Unary e  -> e.withNested(normalizeConst(e.nested()));
+            case Expr.Binary e -> e.withNested(normalizeConst(e.left()), normalizeConst(e.right()));
+        };
+    }
+}
+```
+Here is another example of a transformation that evaluates multiplications where one factor is zero.
+```java
+public final class Simplification {
+    // previous definition omitted
+    static Expr cancelMul(Expr expr) {
+        return switch (expr) {
+            case Expr.Mul e when e.left() == Expr.Small.ZERO || e.right() == Expr.Small.ZERO ->
+                Expr.Small.ZERO;
+            case Expr.Const e  -> e;
+            case Expr.Unary e  -> e.withNested(cancelMul(e.nested()));
+            case Expr.Binary e -> e.withNested(cancelMul(e.left()), cancelMul(e.right()));
+        };
+    }}
+```
+Here, only the first case is interesting and the remaining three cases are very similar to the definition before.
+
+The function `cancelMul` can be more useful when applying it after `normalizeConst`,
+because the check for zero uses `Small.ZERO` and not `Num(0)`.
+In order to combine the two functions, we can apply one after the other,
+but there is a better way.
+
+We have already seen that half of the cases of the shown transformations are not very interesting and mostly concerned with recursive calls.
+Now, as an additional disadvantage, combining different transformations would lead to multiple recursive traversals of an expression.
+Both transformations can be performed with a single recursive traversal.
+However, implementing this in a compositional way is not straight-forward.
+
+We can start by removing the recursion from the shown transformations.
+```java
+public final class Simplification {
+    static Expr normalizeConst(Expr expr) {
+        return switch (expr) {
+            case Expr.Num(var value) when value == 0 -> Expr.Small.ZERO;
+            case Expr.Num(var value) when value == 1 -> Expr.Small.ONE;
+            default -> expr;
+        };
+    }
+    private static Expr cancelMul(Expr expr) {
+        return switch (expr) {
+            case Expr.Mul e when e.left() == Expr.Small.ZERO || e.right() == Expr.Small.ZERO ->
+                Expr.Small.ZERO;
+            default -> expr;
+        };
+    }
+}
+```
+All uninteresting cases are collapsed into a single default case for each definition.
+This brevity comes with a catch,
+because now the compiler cannot help us, if we accidentally forget to handle a case.
+However, in this example, expressing that all uninteresting cases should be handled in the same way
+(not changing anything) seems preferable to listing them all.
+
+We can now combine both transformations in a single definition.
+```java
+public final class Simplification {
+    // previous definitions omitted
+    static Expr normalizeConstAndCancelMul(Expr expr) {
+        return cancelMul(normalizeConst(switch (expr) {
+            case Expr.Unary e -> e.withNested(normalizeConstAndCancelMul(e.nested()));
+            case Expr.Binary e -> e.withNested(
+                normalizeConstAndCancelMul(e.left()), 
+                normalizeConstAndCancelMul(e.right())
+            );
+            default -> expr;
+        }));
+    }
+}
+```
+This function first applies itself recursively to all nested expressions
+and then calls `normalizeConst` and `cancelMul` on the resulting expression.
+Extending the definition to apply additional transformations would still be cumbersome,
+because it conflates function composition with recursion,
+but we can create a new abstraction to separate the two.
+```java
+@FunctionalInterface
+public interface Transform extends UnaryOperator<Expr> {
+    static final Transform NO_CHANGE = e -> e;
+    static Transform combineAll(Transform... transforms) {
+        return Stream.of(transforms).reduce(NO_CHANGE, Transform::combine);
+    }
+    default Transform combine(Transform that) {
+        return this.andThen(that)::apply;
+    }
+    // more to come
+}
+```
+A transform is a unary operator on expressions that supports custom operations for function composition.
+The static method `combineAll` expects an arbitrary number of transforms
+and returns a new transform applying the given transforms in order.
+
+Additionally, we can define an operation `recursively` 
+that applies an arbitrary transforms to all expressions included in a given expression.
+```java
+public interface Transform extends UnaryOperator<Expr> {
+    // previous definitions omitted
+    default Transform recursively() {
+        return expr -> apply(switch (expr) {
+            case Expr.Unary e -> e.withNested(recursively().apply(e.nested()));
+            case Expr.Binary e -> e.withNested(
+                recursively().apply(e.left()), 
+                recursively().apply(e.right())
+            );
+            case Expr.Const e -> e;
+        });
+    }
+}
+```
+This definition returns a new transform 
+that calls the inherited `apply` method recursively on every included expression.
+We can use it to define a transformation simplifying a given expression in a compositional way as follows.
+```java
+public final class Simplification {
+    public static final Transform TRANSFORM
+            = Transform.combineAll(
+                    Simplification::normalizeConst,
+                    Simplification::cancelMul
+            ).recursively();
+
+    private static Expr normalizeConst(Expr expr) {
+        return switch (expr) {
+            case Expr.Num(var value) when value == 0 -> Expr.Small.ZERO;
+            case Expr.Num(var value) when value == 1 -> Expr.Small.ONE;
+            default -> expr;
+        };
+    }
+
+    private static Expr cancelMul(Expr expr) {
+        return switch (expr) {
+            case Expr.Mul e when e.left() == Expr.Small.ZERO || e.right() == Expr.Small.ZERO ->
+                Expr.Small.ZERO;
+            default -> expr;
+        };
+    }
+}
+```
+The following unit test checks that the transformation is applied correctly for a small example expression.
+```java
+    @Test
+    public void testSimplifyingSimpleExpression() {
+        final Expr expr = new Expr.Mul(new Expr.Num(0), Expr.Small.ONE);
+        assertEquals(Expr.Small.ZERO, Simplification.TRANSFORM.apply(expr));
+    }
+```
+
+## File Search
