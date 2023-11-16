@@ -375,7 +375,7 @@ The static method `combineAll` expects an arbitrary number of transforms
 and returns a new transform applying the given transforms in order.
 
 Additionally, we can define an operation `recursively` 
-that applies an arbitrary transforms to all expressions included in a given expression.
+that applies an arbitrary transform to all expressions included in a given expression.
 ```java
 public interface Transform extends UnaryOperator<Expr> {
     // previous definitions omitted
