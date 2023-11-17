@@ -477,7 +477,7 @@ Both transformations can be performed with a single recursive traversal.
 However, implementing this in a compositional way is not straight-forward.
 
 We can start by removing the recursion from the shown transformations.
-```java
+```diff
 public final class Simplification {
     static Expr normalizeConst(Expr expr) {
         return switch (expr) {
