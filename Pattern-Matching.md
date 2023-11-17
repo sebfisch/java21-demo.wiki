@@ -123,14 +123,17 @@ The `instanceof` check uses a record pattern to extract the result of a successf
 Another method `ifFailure` can be defined in a similar way.
 
 We can now change `FileMatches.from` to return a result of type `Partial<FileMatches, IOException>`.
-```java
+```diff
     private record FileMatches(Path filePath, List<String> matchingLines) {
-        static Partial<FileMatches, IOException> from(Path filePath, Predicate<String> isMatching) {
+-       static FileMatches from(Path filePath, Predicate<String> isMatching) {
++       static Partial<FileMatches, IOException> from(Path filePath, Predicate<String> isMatching) {
             try (Stream<String> lines = Files.lines(filePath)) {
                 List<String> matchingLines = lines.filter(isMatching).toList();
-                return new Partial.Success<>(new FileMatches(filePath, matchingLines));
+-               return new FileMatches(filePath, matchingLines);
++               return new Partial.Success<>(new FileMatches(filePath, matchingLines));
             } catch (IOException e) {
-                return new Partial.Failure<>(e);
+-               throw new UncheckedIOException(e);
++               return new Partial.Failure<>(e);
             }
         }
     }
@@ -138,19 +141,20 @@ We can now change `FileMatches.from` to return a result of type `Partial<FileMat
 Now, the stream pipeline can be changed to include two more lines after the call to `FileMatches.from`.
 No other changes to the stream pipeline are necessary.
 As we do not throw an `UncheckedIOException` anymore, we do not need to handle it.
-```java
+```diff
         try (Stream<Path> srcFiles = Files.walk(srcPath).filter(Files::isRegularFile)) {
             srcFiles
                     .map(Path::toAbsolutePath)
                     .map(filePath -> FileMatches.from(filePath, isMatching))
-                    .peek(partial -> partial.ifFailure(System.err::println))
-                    .mapMulti(Partial<FileMatches, IOException>::ifSuccess)
++                   .peek(partial -> partial.ifFailure(System.err::println))
++                   .mapMulti(Partial<FileMatches, IOException>::ifSuccess)
                     .filter(matches -> !matches.matchingLines().isEmpty())
                     .peek(matches -> System.out.println(matches.filePath()))
                     .map(FileMatches::matchingLines)
                     .mapMulti(List::forEach)
                     .forEach(System.out::println);
-        } catch (IOException e) {
+-       } catch (IOException | UncheckedIOException e) {
++       } catch (IOException e) {
             System.err.println(e.getMessage());
         }
 ```
@@ -400,17 +404,17 @@ The remaining cases handle the recursive transformation of nested expressions.
 
 In order to unify the recursive cases,
 we can add an additional method to the interfaces `Unary` and `Binary` as follows.
-```java
+```diff
 public sealed interface Expr {
     // other variants omitted
     public sealed interface Unary extends OpExpr permits Neg {
         Expr nested();
-        Expr withNested(Expr nested);
++       Expr withNested(Expr nested);
     }
     public sealed interface Binary extends OpExpr permits Add, Sub, Mul, Div {
         Expr left();
         Expr right();
-        Expr withNested(Expr left, Expr right);
++       Expr withNested(Expr left, Expr right);
     }
 }
 ```
@@ -427,15 +431,20 @@ Future versions of Java might support [record reconstruction](https://mail.openj
 making the definitions of `withNested` obsolete.
 
 Now we can replace the last five cases in `normalizeConst` with two new ones.
-```java
+```diff
 public final class Simplification {
     static Expr normalizeConst(Expr expr) {
         return switch (expr) {
             case Expr.Num(var value) when value == 0 -> Expr.Small.ZERO;
             case Expr.Num(var value) when value == 1 -> Expr.Small.ONE;
             case Expr.Const e  -> e;
-            case Expr.Unary e  -> e.withNested(normalizeConst(e.nested()));
-            case Expr.Binary e -> e.withNested(normalizeConst(e.left()), normalizeConst(e.right()));
+-           case Expr.Neg(var e)        -> new Expr.Neg(normalizeConst(e));
+-           case Expr.Add(var l, var r) -> new Expr.Add(normalizeConst(l), normalizeConst(r));
+-           case Expr.Sub(var l, var r) -> new Expr.Sub(normalizeConst(l), normalizeConst(r));
+-           case Expr.Mul(var l, var r) -> new Expr.Mul(normalizeConst(l), normalizeConst(r));
+-           case Expr.Div(var l, var r) -> new Expr.Div(normalizeConst(l), normalizeConst(r));
++           case Expr.Unary e  -> e.withNested(normalizeConst(e.nested()));
++           case Expr.Binary e -> e.withNested(normalizeConst(e.left()), normalizeConst(e.right()));
         };
     }
 }
@@ -474,14 +483,20 @@ public final class Simplification {
         return switch (expr) {
             case Expr.Num(var value) when value == 0 -> Expr.Small.ZERO;
             case Expr.Num(var value) when value == 1 -> Expr.Small.ONE;
-            default -> expr;
+-           case Expr.Const e  -> e;
+-           case Expr.Unary e  -> e.withNested(normalizeConst(e.nested()));
+-           case Expr.Binary e -> e.withNested(normalizeConst(e.left()), normalizeConst(e.right()));
++           default -> expr;
         };
     }
     private static Expr cancelMul(Expr expr) {
         return switch (expr) {
             case Expr.Mul e when e.left() == Expr.Small.ZERO || e.right() == Expr.Small.ZERO ->
                 Expr.Small.ZERO;
-            default -> expr;
+-           case Expr.Const e  -> e;
+-           case Expr.Unary e  -> e.withNested(cancelMul(e.nested()));
+-           case Expr.Binary e -> e.withNested(cancelMul(e.left()), cancelMul(e.right()));
++           default -> expr;
         };
     }
 }
