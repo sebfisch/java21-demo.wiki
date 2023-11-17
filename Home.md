@@ -1,5 +1,3 @@
-# Java 21 Demo
-
 [JDK 21](https://openjdk.org/projects/jdk/21/) is a long-term support release of Java
 that changes how you can write programs.
 [Project Amber](https://openjdk.org/projects/amber/) has delivered pattern matching features
