@@ -9,6 +9,166 @@ since [Records](https://openjdk.org/jeps/395) and [Sealed Classes](https://openj
 In JDK 21 [Record Patterns](https://openjdk.org/jeps/440) and [Pattern Matching for switch](https://openjdk.org/jeps/441)
 are a significant step forward for processing the data types that can be defined since JDK 17.
 
+## Errors as Values
+
+Algebraic data types are well-suited to represent results of computations where failure is an expected outcome.
+Representing errors as values turns out to be especially useful in compositional programs,
+for example when using a stream pipeline to process multiple elements in a functional style.
+Here is an example program that searches through all files in a given folder.
+```java
+public class FileSearch {
+    private record FileMatches(Path filePath, List<String> matchingLines) {
+        static FileMatches from(Path filePath, Predicate<String> isMatching) {
+            try (Stream<String> lines = Files.lines(filePath)) {
+                List<String> matchingLines = lines.filter(isMatching).toList();
+                return new FileMatches(filePath, matchingLines);
+            } catch (IOException e) {
+                throw new UncheckedIOException(e);
+            }
+        }
+    }
+
+    public static void main(final String[] args) {
+        final Path srcPath = Path.of(args[0]);
+        final String regExp = args[1];
+        final Predicate<String> isMatching = Pattern.compile(regExp).asPredicate();
+
+        try (Stream<Path> srcFiles = Files.walk(srcPath).filter(Files::isRegularFile)) {
+            srcFiles
+                    .map(Path::toAbsolutePath)
+                    .map(filePath-> FileMatches.from(filePath, isMatching))
+                    .filter(matches -> !matches.matchingLines().isEmpty())
+                    .peek(matches -> System.out.println(matches.filePath()))
+                    .map(FileMatches::matchingLines)
+                    .mapMulti(List::forEach)
+                    .forEach(System.out::println);
+        } catch (IOException | UncheckedIOException e) {
+            System.err.println(e.getMessage());
+        }
+    }
+}
+```
+The program defines a local record holding a file path and a list of matching lines.
+The `main` method uses a stream pipeline to print all lines from files in the given folder
+that match a given regular expression together with corresponding absolute file paths.
+Apart from `map` and `filter` the pipeline uses 
+[`peek`](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/stream/Stream.html#peek(java.util.function.Consumer))
+to print file paths and 
+[`mapMulti`](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/stream/Stream.html#mapMulti(java.util.function.BiConsumer))
+to create a stream of matching lines.
+As a result of demand driven evaluation,
+file paths appear interleaved with matching lines from the corresponding file.
+The preceding filter ensures that only paths from files that include matching lines are printed.
+
+We can run the program in the root folder of this repository to find all definitions of sealed interfaces.
+```
+me@java-dev:~/java21-demo$ java -cp target/classes sebfisch.FileSearch src 'sealed interface'
+/home/me/java21-demo/src/main/java/sebfisch/expressions/Expr.java
+public sealed interface Expr {
+    public sealed interface Const extends Expr permits Small, Num {
+    public sealed interface OpExpr extends Expr permits Unary, Binary {
+    public sealed interface Unary extends OpExpr permits Neg {
+    public sealed interface Binary extends OpExpr permits Add, Sub, Mul, Div {
+/home/me/java21-demo/src/main/java/sebfisch/util/Partial.java
+public sealed interface Partial<R, E> {
+```
+The printed results give a glimpse of what is to come.
+For now, we just observe that lines from two different files are printed,
+and the corresponding file paths directly precede matching lines.
+
+A problem with stream pipelines is that intermediate operations usually do not support checked exceptions.
+The static method `FileMatches.from` wraps a potential `IOException` in an `UncheckedIOException`
+so it can be called inside `map` in the stream pipeline.
+When an exception occurs,
+for example due to insufficient access rights,
+the whole pipeline is aborted.
+
+We can use `chmod` to remove read access for `Expr.java` before running the search program again.
+```
+me@java-dev:~/java21-demo$ chmod a-r src/main/java/sebfisch/expressions/Expr.java 
+me@java-dev:~/java21-demo$ java -cp target/classes sebfisch.FileSearch src 'sealed interface'
+java.nio.file.AccessDeniedException: /home/me/java21-demo/src/main/java/sebfisch/expressions/Expr.java
+```
+Although `Expr.java` is the only file without read access, no other results are returned from the search.
+
+We can adjust the program to print a potential `IOException` for files that cannot be read successfully,
+but still print search results for other files that can.
+We would like to add this feature without breaking the compositional nature of the implementation.
+
+Once failing read access is an integral part of our program behavior,
+it makes sense to not treat is as exceptional.
+Moreover, exceptions change the control flow of programs,
+which is problematic in combination with demand driven execution of stream pipelines.
+In order to handle anticipated problems in a compositional way without interfering with control flow,
+we can define a data type for results of computations where failure is an expected outcome.
+```java
+public sealed interface Partial<R, E> {
+    record Success<R, E>(R result) implements Partial<R, E> {}
+    record Failure<R, E>(E error) implements Partial<R, E> {}
+    // more definitions to follow
+}
+```
+The `Partial` type is similar to `Optional` but allows to store additional information in case of failure.
+Without such information, it is essentially the same: `Optional<T>` is semantically equivalent to `Partial<T,Void>`.
+
+Inspired by `Optional.ifPresent`, we can define `Partial.ifSuccess` to handle results of successful computations.
+```java
+    default void ifSuccess(Consumer<R> action) {
+        if (this instanceof Success(var result)) {
+            action.accept(result);
+        }
+    }
+```
+The `instanceof` check uses a record pattern to extract the result of a successful computation.
+Another method `ifFailure` can be defined in a similar way.
+
+We can now change `FileMatches.from` to return a result of type `Partial<FileMatches, IOException>`.
+```java
+    private record FileMatches(Path filePath, List<String> matchingLines) {
+        static Partial<FileMatches, IOException> from(Path filePath, Predicate<String> isMatching) {
+            try (Stream<String> lines = Files.lines(filePath)) {
+                List<String> matchingLines = lines.filter(isMatching).toList();
+                return new Partial.Success<>(new FileMatches(filePath, matchingLines));
+            } catch (IOException e) {
+                return new Partial.Failure<>(e);
+            }
+        }
+    }
+```
+Now, the stream pipeline can be changed to include two more lines after the call to `FileMatches.from`.
+No other changes to the stream pipeline are necessary.
+As we do not throw an `UncheckedIOException` anymore, we do not need to handle it.
+```java
+        try (Stream<Path> srcFiles = Files.walk(srcPath).filter(Files::isRegularFile)) {
+            srcFiles
+                    .map(Path::toAbsolutePath)
+                    .map(filePath -> FileMatches.from(filePath, isMatching))
+                    .peek(partial -> partial.ifFailure(System.err::println))
+                    .mapMulti(Partial<FileMatches, IOException>::ifSuccess)
+                    .filter(matches -> !matches.matchingLines().isEmpty())
+                    .peek(matches -> System.out.println(matches.filePath()))
+                    .map(FileMatches::matchingLines)
+                    .mapMulti(List::forEach)
+                    .forEach(System.out::println);
+        } catch (IOException e) {
+            System.err.println(e.getMessage());
+        }
+```
+The adjusted program now prints search results from subsequent files, even if a previous file cannot be read successfully.
+```
+me@java-dev:~/java21-demo$ chmod a-r src/main/java/sebfisch/expressions/Expr.java 
+me@java-dev:~/java21-demo$ java -cp target/classes sebfisch.FileSearch src 'sealed interface'
+java.nio.file.AccessDeniedException: /home/me/java21-demo/src/main/java/sebfisch/expressions/Expr.java
+/home/me/java21-demo/src/main/java/sebfisch/util/Partial.java
+public sealed interface Partial<R, E> {
+```
+
+### Task: Refactor `FileSearch`
+
+Try to refactor the [`FileSearch`](https://github.com/sebfisch/java21-demo/blob/latest/src/main/java/sebfisch/FileSearch.java) program
+without representing errors as values using normal exception handling.
+Compare your program to the original one discussing relevant aspects of the respective designs like simplicity and compositionality.
+
 ## Arithmetic Expressions
 
 A famous example for algebraic data types defines different variants of arithmetic expressions as recursive type with different numbers of nested expressions depending on the variant.
@@ -177,12 +337,7 @@ public sealed interface Expr {
     }
 }
 ```
-Here, [`mapMulti`](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/stream/Stream.html#mapMulti(java.util.function.BiConsumer)) is an imperative version of `flatMap` that expects a binary consumer as argument.
-We could rewrite the passed method reference `Expr::forEachIncluded` as follows, to clarify the signature.
-```java
-(expr, addToStream) -> expr.forEachIncluded(addToStream)
-```
-Using the `included` method on expressions, we can now implement more traversals as a stream pipeline.
+Using this method, we can now implement more traversals as a stream pipeline.
 For example, we could define the size of an expression as the number of operators it contains, 
 and implement this notion as another method for the `Expr` type.
 ```java
@@ -428,5 +583,3 @@ The following unit test checks that the transformation is applied correctly for 
         assertEquals(Expr.Small.ZERO, Simplification.TRANSFORM.apply(expr));
     }
 ```
-
-## File Search
