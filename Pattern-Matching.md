@@ -169,7 +169,7 @@ java.nio.file.AccessDeniedException: /home/me/java21-demo/src/main/java/sebfisch
 public sealed interface Partial<R, E> {
 ```
 
-## Task: `FileSearch` Refactoring
+### Task: `FileSearch` Refactoring
 
 Try to refactor the [`FileSearch`](https://github.com/sebfisch/java21-demo/blob/latest/src/main/java/sebfisch/FileSearch.java) program
 (not changing its behavior) to use normal exception handling instead of representing errors as values.
@@ -281,7 +281,8 @@ Some additional observations:
 1. We could use a type pattern for all unary expressions too but prefer not to cover possible future variants where the operator is not written in front of the nested expression.
 1. We can freely mix and match patterns from different parts of the `Expr` type hierarchy, and the compiler still verifies that we have covered all cases.
 
-## Interlude: Random Testing
+### Interlude: Random Testing
+
 We can check that `value` works for a simple expression with a unit test.
 ```java
     @Test
@@ -327,7 +328,7 @@ and we can use it to check that formatting an expression and then parsing the re
     }
 ```
 
-## Task: Fixing evaluation
+### Task: Fixing evaluation
 
 The [unit tests for arithmetic expressions](https://github.com/sebfisch/java21-demo/blob/latest/src/test/java/sebfisch/expressions/ExprTests.java) contain the following methods to check corner cases of evaluation:
 - `testDivisionByZero`
@@ -421,6 +422,11 @@ we can test that the generator uses the same notion of size implemented by the `
         assertEquals(e.size(), e.expr().size());
     }
 ```
+
+### Task: Implementing Traversal
+
+Add a method `Expr.includedConstants` that returns and `IntStream` containing all constant values included in the expression.
+Add a test that checks the result of your method for a simple expression.
 
 ## Recursive Transformations
 
@@ -650,11 +656,11 @@ The following unit test checks that the transformation is applied correctly for 
     }
 ```
 
-## Task: `Simplification` Improvement
+### Task: `Simplification` Improvement
 
 Think about more ways to simplify arithmetic expressions (short of evaluating them) and add them to `Simplification.TRANSFORM`.
 
-## Task: `Simplification` Tests
+### Task: `Simplification` Tests
 
 Implement a method `Expr.partialValue` that returns a result of type `Partial<Integer, ArithmeticException>`
 and add corresponding tests.
