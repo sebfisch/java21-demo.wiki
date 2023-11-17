@@ -1,5 +1,3 @@
-# Pattern Matching
-
 Pattern matching is a feature that found its way from functional programming into Java.
 It is often used with (but not limited to) [algebraic data types](https://sebfisch.github.io/java-data/)
 where patterns are used to distinguish different variants of sum types (or union types) 
@@ -9,7 +7,7 @@ since [Records](https://openjdk.org/jeps/395) and [Sealed Classes](https://openj
 In JDK 21 [Record Patterns](https://openjdk.org/jeps/440) and [Pattern Matching for switch](https://openjdk.org/jeps/441)
 are a significant step forward for processing the data types that can be defined since JDK 17.
 
-## Errors as Values
+# Errors as Values
 
 Algebraic data types are well-suited to represent results of computations where failure is an expected outcome.
 Representing errors as values turns out to be especially useful in compositional programs,
@@ -167,13 +165,13 @@ java.nio.file.AccessDeniedException: /home/me/java21-demo/src/main/java/sebfisch
 public sealed interface Partial<R, E> {
 ```
 
-### Task: Refactor `FileSearch`
+## Task: Refactor `FileSearch`
 
 Try to refactor the [`FileSearch`](https://github.com/sebfisch/java21-demo/blob/latest/src/main/java/sebfisch/FileSearch.java) program
 without representing errors as values using normal exception handling.
 Compare your program to the original one discussing relevant aspects of the respective designs like simplicity and compositionality.
 
-## Arithmetic Expressions
+# Arithmetic Expressions
 
 A famous example for algebraic data types defines different variants of arithmetic expressions as recursive type with different numbers of nested expressions depending on the variant.
 
@@ -230,7 +228,7 @@ As an alternative to modeling binary expressions with different operators as dif
 we could instead define a single record `Binary` with an additional component for the string representation of the operator.
 The advantage of the presented design is that we can use more specific patterns for more specific expressions when needed. 
 
-### Simple Example of Pattern Matching
+## Pattern Matching for `switch`
 
 To demonstrate different aspects of pattern matching we define a default method for formatting an arithmetic expression using a `switch` expression.
 ```java
@@ -254,7 +252,7 @@ There are several notable aspects of this definition.
 1. The final case covers multiple variants using a type pattern, so we do not have to duplicate the right-hand side for each binary expression type.
 1. We could use a type pattern for all unary expressions too but prefer not to cover possible future variants where the operator is not written in front of the nested expression.
 
-### Interlude: Random Testing
+## Interlude: Random Testing
 
 We can check that `format` works for a simple expression with a unit test.
 ```java
@@ -293,7 +291,7 @@ and we can use it to check that formatting an expression and then parsing the re
     }
 ```
 
-### Recursive Traversals
+## Recursive Traversals
 
 The definition of our type `Expr` for arithmetic expressions is recursive because variants implementing `OpExpr` contain nested expressions of type `Expr`.
 As a result, many operations on expressions (like `format` above) are recursive.
@@ -371,7 +369,7 @@ we can test that the generator uses the same notion of size implemented by the `
     }
 ```
 
-### Recursive Transformations
+## Recursive Transformations
 
 Operations that transform an expression into another expression are a special case of recursive traversals.
 Our `Expr` type is immutable, so we cannot transform an arithmetic expression in place using `forEachIncluded`.
