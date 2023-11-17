@@ -189,7 +189,7 @@ In Java, we can define such a type as a sealed interface with nested definitions
 public sealed interface Expr {
     public sealed interface Const extends Expr permits Small, Num {}
     public enum Small implements Const { ZERO, ONE }
-    public record Num(int value) implements Const {}
+    public record Num(int intValue) implements Const {}
     // more variants to follow
 }
 ```
