@@ -337,7 +337,7 @@ The [unit tests for arithmetic expressions](https://github.com/sebfisch/java21-d
 Change the implementation of `Expr.value` using appropriate methods from
 [`java.lang.Math`](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Math.html)
 such that it throws an `ArithmeticException` whenever integer overflow occurs during evaluation
-and adjust the test accordingly.
+and adjust the tests accordingly.
 
 Then implement another method `partialValue` that returns a result of type `Partial<Integer, ArithmeticException>`
 and add corresponding tests.
