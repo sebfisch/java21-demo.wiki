@@ -184,7 +184,6 @@ Sealed classes and records available since JDK 17 significantly simplify the def
 as custom data types with different variants for inner nodes and leaves.
 
 A famous example defines different variants of arithmetic expressions as recursive type with different numbers of nested expressions depending on the variant.
-
 In Java, we can define such a type as a sealed interface with nested definitions for the variants.
 ```java
 public sealed interface Expr {
