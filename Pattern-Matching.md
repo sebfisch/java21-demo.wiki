@@ -10,8 +10,8 @@ are a significant step forward for processing the data types that can be defined
 # Errors as Values
 
 Algebraic data types are well-suited to represent results of computations where failure is an expected outcome.
-Representing errors as values turns out to be especially useful in compositional programs,
-for example when using a stream pipeline to process multiple elements in a [functional style](https://sebfisch.github.io/java-fun/).
+Representing errors as values turns out to be especially useful in programs
+using a stream pipeline to process multiple elements in a [functional style](https://sebfisch.github.io/java-fun/).
 Here is an example program that searches through all files in a given folder.
 ```java
 public class FileSearch {
