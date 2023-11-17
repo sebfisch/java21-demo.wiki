@@ -339,9 +339,10 @@ Change the implementation of `Expr.value` using appropriate methods from
 such that it throws an `ArithmeticException` whenever integer overflow occurs during evaluation
 and adjust the tests accordingly.
 
-Then implement another method `partialValue` that returns a result of type `Partial<Integer, ArithmeticException>`
-and add corresponding tests.
-Discuss advantages and disadvantages of implementing `partialValue` recursively or reusing the `value` method.
+# Advanced Programming Patterns
+
+Functional programming patterns can now be transferred to Java.
+We will look at two examples of common recursive patterns to see how they can make programs more compositional.
 
 ## Recursive Traversals
 
@@ -648,3 +649,17 @@ The following unit test checks that the transformation is applied correctly for 
         assertEquals(Expr.Small.ZERO, Simplification.TRANSFORM.apply(expr));
     }
 ```
+
+## Task: `Simplification` Improvement
+
+Think about more ways to simplify arithmetic expressions (short of evaluating them) and add them to `Simplification.TRANSFORM`.
+
+## Task: `Simplification` Tests
+
+Implement a method `Expr.partialValue` that returns a result of type `Partial<Integer, ArithmeticException>`
+and add corresponding tests.
+Discuss advantages and disadvantages of implementing `partialValue` recursively or reusing the `value` method.
+
+Then use `partialValue` to test `Simplification.TRANSFORM` (with our without your improvements from the previous task.)
+Write a random test that checks if the value of a random expression remains the same after simplification.
+Think about expressions that might violate this property and restrict the inputs for the random test appropriately.
