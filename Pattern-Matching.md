@@ -242,6 +242,8 @@ The advantage of the presented design is that we can use more specific patterns 
 To demonstrate how pattern matching simplifies programming with algebraic data types,
 we define a method that computes the (integer) value of an arithmetic expression.
 ```java
+public sealed interface Expr {
+    // variants omitted
     default int value() {
         return switch (this) {
             case Small.ZERO -> 0;
@@ -254,6 +256,7 @@ we define a method that computes the (integer) value of an arithmetic expression
             case Div(var l, var r) -> l.value() / r.value();
         };
     }
+}
 ```
 There are several notable aspects of this definition.
 1. The compiler verifies that we have covered all cases because we have not written a `default` case. Omitting the `default` case is preferred exactly for this reason.
@@ -263,7 +266,7 @@ There are several notable aspects of this definition.
 As another example, we define a default method for formatting an arithmetic expression using a `switch` expression.
 ```java
 public sealed interface Expr {
-    // variants omitted
+    // previous definitions omitted
     default String format() {
         return switch (this) {
             case Const e    -> Integer.toString(e.value());
