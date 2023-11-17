@@ -263,7 +263,7 @@ There are several notable aspects of this definition.
 1. The first two cases use fully qualified enum constants which are now supported as case constants.
 1. The remaining cases use record patterns to not only check for the corresponding variant but also extract components. We could use concrete type declarations for the components but instead use type inference with `var`.
 
-As another example, we define a default method for formatting an arithmetic expression using a `switch` expression.
+As another example, we define a method for formatting an arithmetic expression.
 ```java
 public sealed interface Expr {
     // previous definitions omitted
