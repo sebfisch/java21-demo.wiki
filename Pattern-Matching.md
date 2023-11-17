@@ -425,7 +425,7 @@ we can test that the generator uses the same notion of size implemented by the `
 
 ### Task: Implementing Traversal
 
-Add a method `Expr.includedConstants` that returns and `IntStream` containing all constant values included in the expression.
+Add a method `Expr.includedConstants` that returns an `IntStream` containing all constant values included in the expression.
 Add a test that checks the result of your method for a simple expression.
 
 ## Recursive Transformations
