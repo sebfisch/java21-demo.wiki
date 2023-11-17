@@ -172,7 +172,7 @@ public sealed interface Partial<R, E> {
 ### Task: `FileSearch` Refactoring
 
 Try to refactor the [`FileSearch`](https://github.com/sebfisch/java21-demo/blob/latest/src/main/java/sebfisch/FileSearch.java) program
-(not changing its behavior) to use normal exception handling instead of representing errors as values.
+(not changing its improved behavior) to use normal exception handling instead of representing errors as values.
 Compare your program to the original one discussing relevant aspects of the respective designs like simplicity and compositionality.
 
 # Complex Recursive Types
