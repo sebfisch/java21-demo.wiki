@@ -61,7 +61,7 @@ file paths appear interleaved with matching lines from the corresponding file.
 The preceding filter ensures that only paths from files that include matching lines are printed.
 
 We can run the program in the root folder of this repository to find all definitions of sealed interfaces.
-```
+```console
 me@java-dev:~/java21-demo$ java -cp target/classes sebfisch.FileSearch src 'sealed interface'
 /home/me/java21-demo/src/main/java/sebfisch/expressions/Expr.java
 public sealed interface Expr {
@@ -84,7 +84,7 @@ for example due to insufficient access rights,
 the whole pipeline is aborted.
 
 We can use `chmod` to remove read access for `Expr.java` before running the search program again.
-```
+```console
 me@java-dev:~/java21-demo$ chmod a-r src/main/java/sebfisch/expressions/Expr.java 
 me@java-dev:~/java21-demo$ java -cp target/classes sebfisch.FileSearch src 'sealed interface'
 java.nio.file.AccessDeniedException: /home/me/java21-demo/src/main/java/sebfisch/expressions/Expr.java
@@ -155,7 +155,7 @@ As we do not throw an `UncheckedIOException` anymore, we do not need to handle i
         }
 ```
 The adjusted program now prints search results from subsequent files, even if a previous file cannot be read successfully.
-```
+```console
 me@java-dev:~/java21-demo$ chmod a-r src/main/java/sebfisch/expressions/Expr.java 
 me@java-dev:~/java21-demo$ java -cp target/classes sebfisch.FileSearch src 'sealed interface'
 java.nio.file.AccessDeniedException: /home/me/java21-demo/src/main/java/sebfisch/expressions/Expr.java
