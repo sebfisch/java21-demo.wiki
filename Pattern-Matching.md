@@ -598,7 +598,7 @@ public interface Transform extends UnaryOperator<Expr> {
     // more to come
 }
 ```
-A transform is a unary operator on expressions that supports custom operations for function composition.
+A transform is a unary operator on expressions that supports operations for function composition with a specialized type.
 The static method `combineAll` expects an arbitrary number of transforms
 and returns a new transform applying the given transforms in order.
 
