@@ -93,6 +93,8 @@ We can adjust the program to print a potential `IOException` for files that cann
 but still print search results for other files that can.
 We would like to add this feature without breaking the compositional nature of the implementation.
 
+## `Partial` Type and Record Patterns
+
 Once failing read access is an integral part of our program behavior,
 it makes sense to not treat is as exceptional.
 Moreover, exceptions change the control flow of programs,
@@ -109,8 +111,6 @@ public sealed interface Partial<R, E> {
 The `Partial` type is similar to `Optional` but allows to store additional information in case of failure.
 Without such information, it is essentially the same: `Optional<T>` is semantically equivalent to `Partial<T, Void>`.
 
-## Record Patterns
-
 Inspired by `Optional.ifPresent`, we can define `Partial.ifSuccess` to handle results of successful computations.
 ```java
     default void ifSuccess(Consumer<R> action) {
@@ -121,6 +121,8 @@ Inspired by `Optional.ifPresent`, we can define `Partial.ifSuccess` to handle re
 ```
 The `instanceof` check uses a record pattern to extract the result of a successful computation.
 Another method `ifFailure` can be defined in a similar way.
+
+## `FileSearch` Improvement
 
 We can now change `FileMatches.from` to return a result of type `Partial<FileMatches, IOException>`.
 ```diff
@@ -167,7 +169,7 @@ java.nio.file.AccessDeniedException: /home/me/java21-demo/src/main/java/sebfisch
 public sealed interface Partial<R, E> {
 ```
 
-## Task: Refactor `FileSearch`
+## Task: `FileSearch` Refactoring
 
 Try to refactor the [`FileSearch`](https://github.com/sebfisch/java21-demo/blob/latest/src/main/java/sebfisch/FileSearch.java) program
 without representing errors as values using normal exception handling.
