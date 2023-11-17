@@ -46,7 +46,7 @@ public class FileSearch {
     }
 }
 ```
-The program defines a local record holding a file path and a list of matching lines.
+The program defines a record holding a file path and a list of matching lines.
 The `main` method uses a stream pipeline to print all lines from files in the given folder
 that match a given regular expression together with corresponding absolute file paths.
 Apart from `map` and `filter` the pipeline uses 
