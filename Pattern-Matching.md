@@ -239,27 +239,44 @@ The advantage of the presented design is that we can use more specific patterns 
 
 ## Pattern Matching for `switch`
 
-To demonstrate different aspects of pattern matching we define a default method for formatting an arithmetic expression using a `switch` expression.
+To demonstrate how pattern matching simplifies programming with algebraic data types,
+we define a method that computes the (integer) value of an arithmetic expression.
+```java
+    default int value() {
+        return switch (this) {
+            case Small.ZERO -> 0;
+            case Small.ONE -> 1;
+            case Num(var i) -> i;
+            case Neg(var e) -> -e.value();
+            case Add(var l, var r) -> l.value() + r.value();
+            case Sub(var l, var r) -> l.value() - r.value();
+            case Mul(var l, var r) -> l.value() * r.value();
+            case Div(var l, var r) -> l.value() / r.value();
+        };
+    }
+```
+There are several notable aspects of this definition.
+1. The compiler verifies that we have covered all cases because we have not written a `default` case. Omitting the `default` case is preferred exactly for this reason.
+1. The first two cases use fully qualified enum constants which are now supported as case constants.
+1. The remaining cases use record patterns to not only check for the corresponding variant but also extract components. We could use concrete type declarations for the components but instead use type inference with `var`.
+
+As another example, we define a default method for formatting an arithmetic expression using a `switch` expression.
 ```java
 public sealed interface Expr {
     // variants omitted
     default String format() {
         return switch (this) {
-            case Small.ZERO     -> "0";
-            case Small.ONE      -> "1";
-            case Num(var value) -> Integer.toString(value);
-            case Neg(var e)     -> "-%s".formatted(e.format());
-            case Binary bin     -> "(%s %s %s)".formatted(bin.left().format(), bin.op(), bin.right().format());
+            case Const e    -> Integer.toString(e.value());
+            case Neg(var e) -> "-%s".formatted(e.format());
+            case Binary bin -> "(%s %s %s)".formatted(bin.left().format(), bin.op(), bin.right().format());
         };
     }
 }
 ```
-There are several notable aspects of this definition.
-1. The compiler verifies that we have covered all cases because we have not written a `default` case. Omitting the `default` case is preferred exactly for this reason.
-1. The first two cases use fully qualified enum constants which are now supported as case constants.
-1. The next two cases use record patterns to not only check for the corresponding variant but also extract components. We could use concrete type declarations for the components but instead use type inference with `var`.
-1. The final case covers multiple variants using a type pattern, so we do not have to duplicate the right-hand side for each binary expression type.
+Some additional observations:
+1. We use type patterns for `Const` and `Binary` cases, covering multiple variants with each case.
 1. We could use a type pattern for all unary expressions too but prefer not to cover possible future variants where the operator is not written in front of the nested expression.
+1. We can freely mix and match patterns from different parts of the `Expr` type hierarchy, and the compiler still verifies that we have covered all cases.
 
 ## Interlude: Random Testing
 
