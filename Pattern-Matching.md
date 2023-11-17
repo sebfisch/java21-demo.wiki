@@ -282,8 +282,15 @@ Some additional observations:
 1. We can freely mix and match patterns from different parts of the `Expr` type hierarchy, and the compiler still verifies that we have covered all cases.
 
 ## Interlude: Random Testing
-
-We can check that `format` works for a simple expression with a unit test.
+We can check that `value` works for a simple expression with a unit test.
+```java
+    @Test
+    public void testEvaluatingSimpleExpression() {
+        final Expr expr = new Expr.Add(Expr.Small.ONE, new Expr.Num(2));
+        assertEquals(3, expr.value());
+    }
+```
+Here is a similar test for `format`.
 ```java
     @Test
     public void testFormattingSimpleExpression() {
@@ -319,6 +326,22 @@ and we can use it to check that formatting an expression and then parsing the re
         assertEquals(expr, new Parser(expr.format()).parseExpression());
     }
 ```
+
+## Task: Fixing evaluation
+
+The [unit tests for arithmetic expressions](https://github.com/sebfisch/java21-demo/blob/latest/src/test/java/sebfisch/expressions/ExprTests.java) contain the following methods to check corner cases of evaluation:
+- `testDivisionByZero`
+- `testIntOverflow`
+- `testDivOverflow`
+
+Change the implementation of `Expr.value` using appropriate methods from
+[`java.lang.Math`](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Math.html)
+such that it throws an `ArithmeticException` whenever integer overflow occurs during evaluation
+and adjust the test accordingly.
+
+Then implement another method `partialValue` that returns a result of type `Partial<Integer, ArithmeticException>`
+and add corresponding tests.
+Discuss advantages and disadvantages of implementing `partialValue` recursively or reusing the `value` method.
 
 ## Recursive Traversals
 
