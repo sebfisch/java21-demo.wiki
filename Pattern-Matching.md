@@ -107,7 +107,7 @@ public sealed interface Partial<R, E> {
 }
 ```
 The `Partial` type is similar to `Optional` but allows to store additional information in case of failure.
-Without such information, it is essentially the same: `Optional<T>` is semantically equivalent to `Partial<T,Void>`.
+Without such information, it is essentially the same: `Optional<T>` is semantically equivalent to `Partial<T, Void>`.
 
 ## Record Patterns
 
