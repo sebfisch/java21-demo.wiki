@@ -613,9 +613,9 @@ but we can create a new abstraction to separate the two.
 ```java
 @FunctionalInterface
 public interface Transform extends UnaryOperator<Expr> {
-    static final Transform NO_CHANGE = e -> e;
     static Transform inOrder(Transform... transforms) {
-        return Stream.of(transforms).reduce(NO_CHANGE, Transform::before);
+        final Transform noChange = expr -> expr;
+        return Stream.of(transforms).reduce(noChange, Transform::before);
     }
     default Transform before(Transform that) {
         return this.andThen(that)::apply;
