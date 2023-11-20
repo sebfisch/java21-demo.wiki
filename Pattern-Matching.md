@@ -698,3 +698,27 @@ Discuss advantages and disadvantages of implementing `partialValue` recursively 
 Then use `partialValue` to test `Simplification.TRANSFORM` (with our without your improvements from the previous task.)
 Write a random test that checks if the value of a random expression remains the same after simplification.
 Think about expressions that might violate this property and restrict the inputs for the random test appropriately.
+
+## Generic Traversals
+
+The presented implementations for queries and transformations can be generalized.
+In order to reuse them, we can move `Unary` and `Binary` to a parameterized interface 
+[`Tree<T extends Tree<T>>`](https://github.com/sebfisch/java21-demo/blob/latest/src/main/java/sebfisch/util/Tree.java)
+and implement the methods for traversals, queries as default methods in this interface.
+The interface `Transform` can be generalized as well and has been added as nested interface to `Tree`.
+
+Apart from changing some types (and removing generic functionality) we do not have to change our implementation of `Expr`.
+
+### Task: Implementing `BoolExpr`
+
+Definie a recursive algebraic data type `BoolExpr` to represent boolean expressions supporting constants (*TRUE* and *FALSE*), negation (*Not*), conjunction (*And*) and disjunction (*Or*).
+
+Implement a method `BoolExpr.value` that evaluates a boolean expression and write corresponding tests.
+
+Use the generic `Tree` interface to implement a method `negationCount` that returns the number of negations contained in the given expression.
+
+Implement an instance of `Tree.Transform` that can be used to
+- eliminate double negation and
+- eliminate all occurrences of `Or` from an expression using [de Morgan's laws](https://en.wikipedia.org/wiki/De_Morgan%27s_laws)
+in a given expression.
+Write random tests that verify that the resulting expressions do not contain double negation or disjunction.
