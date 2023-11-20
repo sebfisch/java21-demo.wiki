@@ -687,7 +687,7 @@ The following unit test checks that the transformation is applied correctly for 
 
 ### Task: Adding `Simplification`s
 
-Think about more ways to simplify arithmetic expressions (short of evaluating them) and add them to `Simplification.TRANSFORM`.
+Think about more ways to simplify arithmetic expressions (short of evaluating them) and add them to `Simplification.OF_EXPR`.
 
 ### Task: `Simplification` Tests
 
@@ -695,7 +695,7 @@ Implement a method `Expr.partialValue` that returns a result of type `Partial<In
 and add corresponding tests.
 Discuss advantages and disadvantages of implementing `partialValue` recursively or reusing the `value` method.
 
-Then use `partialValue` to test `Simplification.TRANSFORM` (with our without your improvements from the previous task.)
+Then use `partialValue` to test `Simplification.OF_EXPR` (with our without your improvements from the previous task.)
 Write a random test that checks if the value of a random expression remains the same after simplification.
 Think about expressions that might violate this property and restrict the inputs for the random test appropriately.
 
