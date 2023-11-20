@@ -711,7 +711,7 @@ Apart from changing some types (and removing generic functionality) we do not ha
 
 ### Task: Implementing `BoolExpr`
 
-Definie a recursive algebraic data type `BoolExpr` to represent boolean expressions supporting constants (*TRUE* and *FALSE*), negation (*Not*), conjunction (*And*) and disjunction (*Or*).
+Definie a recursive algebraic data type `BoolExpr` to represent boolean expressions supporting constants ($true$ and $false$), negation ($\lnot$), conjunction ($\land$) and disjunction ($\lor$).
 
 Use the generic `Tree` interface to implement a method `negationCount` that returns the number of negations contained in the given expression.
 
