@@ -719,4 +719,5 @@ Implement an instance of `Tree.Transform` that can be used to
 - eliminate double negation and
 - eliminate all occurrences of `Or` from an expression using [de Morgan's laws](https://en.wikipedia.org/wiki/De_Morgan%27s_laws)
 in a given expression.
+
 Write random tests that verify that the resulting expressions do not contain double negation or disjunction.
