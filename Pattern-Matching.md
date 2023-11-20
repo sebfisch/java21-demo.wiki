@@ -704,7 +704,7 @@ Think about expressions that might violate this property and restrict the inputs
 The presented implementations for queries and transformations can be generalized.
 In order to reuse them, we can move `Unary` and `Binary` to a parameterized interface 
 [`Tree<T extends Tree<T>>`](https://github.com/sebfisch/java21-demo/blob/latest/src/main/java/sebfisch/util/Tree.java)
-and implement the methods for traversals, queries as default methods in this interface.
+and implement the methods for traversals and queries as default methods in this interface.
 The interface `Transform` can be generalized as well and has been added as nested interface to `Tree`.
 
 Apart from changing some types (and removing generic functionality) we do not have to change our implementation of `Expr`.
