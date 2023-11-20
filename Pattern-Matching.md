@@ -685,7 +685,7 @@ The following unit test checks that the transformation is applied correctly for 
     }
 ```
 
-### Task: `Simplification` Improvement
+### Task: Adding `Simplification`s
 
 Think about more ways to simplify arithmetic expressions (short of evaluating them) and add them to `Simplification.TRANSFORM`.
 
