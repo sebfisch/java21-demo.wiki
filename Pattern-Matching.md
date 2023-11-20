@@ -350,7 +350,7 @@ We do not translate corresponding APIs verbatim
 but can integrate the ideas with existing support for functional programming patterns such as streams.
 We will look at two examples of common patterns to see how following them can make programs more compositional.
 
-## Recursive Traversals and Queries
+## Traversals and Queries
 
 The definition of our type `Expr` for arithmetic expressions is recursive because variants implementing `OpExpr` contain child expressions of type `Expr`.
 As a result, many operations on expressions (like `format` above) are recursive.
@@ -450,12 +450,12 @@ we can test that the generator uses the same notion of size implemented by the `
     }
 ```
 
-### Task: Implementing Query
+### Task: Query Implementation
 
 Add a method `Expr.includedConstants` that returns an `IntStream` containing all constant values included in the expression.
 Add a test that checks the result of your method for a simple expression.
 
-## Recursive Transformations
+## Transformations
 
 Operations that transform an expression into another expression are a special case of recursive traversals.
 Our `Expr` type is immutable, so we cannot transform an arithmetic expression in place using `forEachIncluded`.
