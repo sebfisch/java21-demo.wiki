@@ -721,3 +721,15 @@ Implement an instance of `Tree.Transform` that can be used to eliminate all occu
 
 from an arbitrary boolean expression.
 Write a test that verifies that the result of transforming $\lnot (\lnot true \lor \lnot false)$ does not contain double negation or disjunction.
+
+# Summary
+
+In this part of the demo,
+we have seen how pattern matching features added to JDK 21 help write more compositional code.
+Representing errors as values becomes economical with algebraic data types
+and enables targeted error handling without disturbing the control flow of stream pipelines.
+Furthermore, complex recursive types can now be processed succinctly,
+and common patterns for generic data traversal help build complex queries and transformations on such types from simpler ones.
+
+We can now design succinct and flexible Java programs
+using new idioms for value based error handling and for traversing immutable data.
