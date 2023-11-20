@@ -613,7 +613,7 @@ but we can create a new abstraction to separate the two.
 ```java
 @FunctionalInterface
 public interface Transform extends UnaryOperator<Expr> {
-    static Transform inOrder(Transform... transforms) {
+    static Transform of(Transform... transforms) {
         final Transform noChange = expr -> expr;
         return Stream.of(transforms).reduce(noChange, Transform::before);
     }
@@ -624,7 +624,7 @@ public interface Transform extends UnaryOperator<Expr> {
 }
 ```
 A transform is a unary operator on expressions that supports operations for function composition with a specialized type.
-The static method `inOrder` expects an arbitrary number of transforms
+The static method `of` expects an arbitrary number of transforms
 and returns a new transform applying all given transforms in the given order.
 
 We can define another method to apply a transform to every child expression of a given expression.
@@ -655,7 +655,7 @@ We can use `everywhere` to define a transformation simplifying a given expressio
 ```java
 public final class Simplification {
     public static final Transform OF_EXPR
-            = Transform.inOrder(
+            = Transform.of(
                     Simplification::normalizeConst,
                     Simplification::cancelMul
             ).everywhere();
