@@ -654,7 +654,7 @@ public interface Transform extends UnaryOperator<Expr> {
 We can use `everywhere` to define a transformation simplifying a given expression in a compositional way as follows.
 ```java
 public final class Simplification {
-    public static final Transform TRANSFORM
+    public static final Transform OF_EXPR
             = Transform.inOrder(
                     Simplification::normalizeConst,
                     Simplification::cancelMul
@@ -681,7 +681,7 @@ The following unit test checks that the transformation is applied correctly for 
     @Test
     public void testSimplifyingSimpleExpression() {
         final Expr expr = new Expr.Mul(new Expr.Num(0), Expr.Small.ONE);
-        assertEquals(Expr.Small.ZERO, Simplification.TRANSFORM.apply(expr));
+        assertEquals(Expr.Small.ZERO, Simplification.OF_EXPR.apply(expr));
     }
 ```
 
