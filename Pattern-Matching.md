@@ -340,12 +340,17 @@ Change the implementation of `Expr.value` using appropriate methods from
 such that it throws an `ArithmeticException` whenever integer overflow occurs during evaluation
 and adjust the tests accordingly.
 
-# Advanced Programming Patterns
+# Tree Traversals
 
-Functional programming patterns can now be transferred to Java.
-We will look at two examples of common recursive patterns to see how they can make programs more compositional.
+With the new support for algebraic data types in Java,
+we can transfer core ideas for 
+[generic data traversal](https://www.cs.york.ac.uk/plasma/publications/pdf/MitchellRuncimanHW07.pdf)
+from functional programming to Java.
+We do not translate corresponding APIs verbatim 
+but can integrate the ideas with existing support for functional programming patterns such as streams.
+We will look at two examples of common patterns to see how following them can make programs more compositional.
 
-## Recursive Traversals
+## Recursive Traversals and Queries
 
 The definition of our type `Expr` for arithmetic expressions is recursive because variants implementing `OpExpr` contain child expressions of type `Expr`.
 As a result, many operations on expressions (like `format` above) are recursive.
@@ -403,7 +408,7 @@ We can also test this method by counting how often a passed consumer is called.
     }
 ```
 Java provides [Streams](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/stream/package-summary.html) to transform and consume multiple elements in a functional style.
-The following definitions enable stream programming for child expressions and all expressions included in a single value of type `Expr`.
+The following definitions enable stream programming for querying child expressions and all expressions included in a single value of type `Expr`.
 ```java
 public sealed interface Expr {
     // previous definitions omitted
@@ -415,8 +420,8 @@ public sealed interface Expr {
     }
 }
 ```
-Using these methods, we can now implement more traversals as a stream pipeline.
-For example, we could define the size of an expression as the number of operators it contains, 
+Using these methods, we can now implement more queries as a stream pipeline.
+For example, we could define the size of an expression as the number of operators it contains 
 and implement this notion as another method for the `Expr` type.
 ```java
 public sealed interface Expr {
@@ -445,7 +450,7 @@ we can test that the generator uses the same notion of size implemented by the `
     }
 ```
 
-### Task: Implementing Traversal
+### Task: Implementing Query
 
 Add a method `Expr.includedConstants` that returns an `IntStream` containing all constant values included in the expression.
 Add a test that checks the result of your method for a simple expression.
