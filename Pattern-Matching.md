@@ -713,8 +713,6 @@ Apart from changing some types (and removing generic functionality) we do not ha
 
 Definie a recursive algebraic data type `BoolExpr` to represent boolean expressions supporting constants (*TRUE* and *FALSE*), negation (*Not*), conjunction (*And*) and disjunction (*Or*).
 
-Implement a method `BoolExpr.value` that evaluates a boolean expression and write corresponding tests.
-
 Use the generic `Tree` interface to implement a method `negationCount` that returns the number of negations contained in the given expression.
 
 Implement an instance of `Tree.Transform` that can be used to
