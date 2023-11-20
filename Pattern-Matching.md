@@ -642,7 +642,7 @@ public interface Transform extends UnaryOperator<Expr> {
 ```
 This definition returns a new transform 
 that calls the inherited `apply` method on every child expression.
-We can use it to define another method that applies a transform recursively to every included expressions.
+We can use it to define another method that applies a transform recursively to every included expression.
 ```java
 public interface Transform extends UnaryOperator<Expr> {
     // previous definitions omitted
