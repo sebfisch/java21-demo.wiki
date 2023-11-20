@@ -719,5 +719,5 @@ Implement an instance of `Tree.Transform` that can be used to eliminate
 - double negation and
 - all occurrences of `Or` (using [de Morgan's laws](https://en.wikipedia.org/wiki/De_Morgan%27s_laws))
 
-from a given expression.
-Write a test that verifies that the result of transforming $\lnot true \lor \lnot false$ does not contain double negation or disjunction.
+from an arbitrary boolean expression.
+Write a test that verifies that the result of transforming $(\lnot true \lor \lnot false) \land true$ does not contain double negation or disjunction.
