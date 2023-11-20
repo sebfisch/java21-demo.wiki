@@ -711,7 +711,7 @@ Apart from changing some types (and removing generic functionality) we do not ha
 
 ### Task: Implementing `BoolExpr`
 
-Definie a recursive algebraic data type `BoolExpr` to represent boolean expressions supporting constants ($true$ and $false$), negation ($\lnot$), conjunction ($\land$) and disjunction ($\lor$).
+Define a recursive algebraic data type `BoolExpr` to represent boolean expressions supporting constants ($true$ and $false$), negation ($\lnot$), conjunction ($\land$) and disjunction ($\lor$).
 
 Use the generic `Tree` interface to implement methods `BoolExpr.hasOr` und `BoolExpr.hasDoubleNot` that check if a boolean expression contains disjunction or double negation, respectively.
 
