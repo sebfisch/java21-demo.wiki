@@ -715,9 +715,9 @@ Definie a recursive algebraic data type `BoolExpr` to represent boolean expressi
 
 Use the generic `Tree` interface to implement methods `BoolExpr.hasOr` und `BoolExpr.hasDoubleNot` that check if a boolean expression contains disjunction or double negation, respectively.
 
-Implement an instance of `Tree.Transform` that can be used to eliminate
+Implement an instance of `Tree.Transform` that can be used to eliminate all occurrences of
 - double negation and
-- all occurrences of `Or` (using [de Morgan's laws](https://en.wikipedia.org/wiki/De_Morgan%27s_laws))
+- disjunction (using [de Morgan's laws](https://en.wikipedia.org/wiki/De_Morgan%27s_laws))
 
 from an arbitrary boolean expression.
 Write a test that verifies that the result of transforming $\lnot (\lnot true \lor \lnot false)$ does not contain double negation or disjunction.
