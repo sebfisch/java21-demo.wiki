@@ -15,17 +15,6 @@ using a stream pipeline to process multiple elements in a [functional style](htt
 Here is an example program that searches through all files in a given folder.
 ```java
 public class FileSearch {
-    private record FileMatches(Path filePath, List<String> matchingLines) {
-        static FileMatches from(Path filePath, Predicate<String> isMatching) {
-            try (Stream<String> lines = Files.lines(filePath)) {
-                List<String> matchingLines = lines.filter(isMatching).toList();
-                return new FileMatches(filePath, matchingLines);
-            } catch (IOException e) {
-                throw new UncheckedIOException(e);
-            }
-        }
-    }
-
     public static void main(final String[] args) {
         final Path srcPath = Path.of(args[0]);
         final String regExp = args[1];
@@ -42,6 +31,17 @@ public class FileSearch {
                     .forEach(System.out::println);
         } catch (IOException | UncheckedIOException e) {
             System.err.println(e.getMessage());
+        }
+    }
+
+    private record FileMatches(Path filePath, List<String> matchingLines) {
+        static FileMatches from(Path filePath, Predicate<String> isMatching) {
+            try (Stream<String> lines = Files.lines(filePath)) {
+                List<String> matchingLines = lines.filter(isMatching).toList();
+                return new FileMatches(filePath, matchingLines);
+            } catch (IOException e) {
+                throw new UncheckedIOException(e);
+            }
         }
     }
 }
