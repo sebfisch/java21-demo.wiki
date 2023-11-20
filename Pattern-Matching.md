@@ -720,8 +720,4 @@ Implement an instance of `Tree.Transform` that can be used to eliminate
 - all occurrences of `Or` (using [de Morgan's laws](https://en.wikipedia.org/wiki/De_Morgan%27s_laws))
 
 from an arbitrary boolean expression.
-Write tests that verify that the results of transforming 
-- $\lnot true \lor \lnot false$ and
-- $\lnot (\lnot true \lor \lnot false)$ 
-
-do not contain double negation or disjunction.
+Write a test that verifies that the result of transforming $\lnot (\lnot true \lor \lnot false)$ does not contain double negation or disjunction.
