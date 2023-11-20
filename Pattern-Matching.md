@@ -715,9 +715,9 @@ Definie a recursive algebraic data type `BoolExpr` to represent boolean expressi
 
 Use the generic `Tree` interface to implement a method `negationCount` that returns the number of negations contained in the given expression.
 
-Implement an instance of `Tree.Transform` that can be used to
-- eliminate double negation and
-- eliminate all occurrences of `Or` from an expression using [de Morgan's laws](https://en.wikipedia.org/wiki/De_Morgan%27s_laws)
+Implement an instance of `Tree.Transform` that can be used to eliminate
+- double negation and
+- all occurrences of `Or` from an expression using [de Morgan's laws](https://en.wikipedia.org/wiki/De_Morgan%27s_laws)
 
 in a given expression.
 Write a test that verifies that the result of transforming $\lnot true \lor \lnot false$ does not contain double negation or disjunction.
