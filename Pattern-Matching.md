@@ -172,7 +172,7 @@ public sealed interface Partial<R, E> {
 
 Refactor the [`FileSearch`](https://github.com/sebfisch/java21-demo/blob/latest/src/main/java/sebfisch/FileSearch.java) program
 (not changing its improved behavior) to use normal exception handling instead of representing errors as values.
-Compare your program to the original one discussing relevant aspects of the respective designs like simplicity and compositionality.
+Compare your program to the original one discussing relevant aspects of the respective designs like simplicity and extensibility.
 
 # Complex Recursive Types
 
@@ -761,5 +761,69 @@ and enables targeted error handling without disturbing the control flow of strea
 Furthermore, complex recursive types can now be processed succinctly,
 and common patterns for generic data traversal help build complex queries and transformations on such types from simpler ones.
 
-We can now design succinct and flexible Java programs
-using new idioms for value based error handling and for traversing immutable data.
+# Solutions
+
+## `FileSearch` Refactoring
+
+We can refoactor the `FileSearch` program to use normal exception handling and imperative control structures.
+
+The `FileMatches` record is not wrapped in a `Partial` value anymore.
+Instead, the `FileMatches.from` method now throws a normal `IOException`.
+```java
+    private record FileMatches(Path filePath, List<String> matchingLines) {
+        static FileMatches from(Path filePath, Predicate<String> isMatching) throws IOException {
+            try (Stream<String> lines = Files.lines(filePath)) {
+                List<String> matchingLines = lines.filter(isMatching).toList();
+                return new FileMatches(filePath, matchingLines);
+            }
+        }
+    }
+```
+The `main` method can be rewritten as follows.
+```java
+    public static void main(final String[] args) {
+        final Path folderPath = Path.of(args[0]);
+        final String regExp = args[1];
+        final Predicate<String> isMatching = Pattern.compile(regExp).asPredicate();
+
+        try (Stream<Path> files = Files.walk(folderPath).filter(Files::isRegularFile)) {
+            final Iterable<Path> iterableFiles = () -> files.iterator();
+            for (final Path file : iterableFiles) {
+                final Path filePath = file.toAbsolutePath();
+
+                final FileMatches matches;
+                try {
+                    matches = FileMatches.from(filePath, isMatching);
+                } catch (IOException e) {
+                    System.err.println(e);
+                    continue;
+                }
+
+                if (matches.matchingLines().isEmpty()) {
+                    continue;
+                }
+
+                System.out.println(matches.filePath());
+
+                for (final String line : matches.matchingLines()) {
+                    System.out.println(line);
+                }
+            }
+        } catch (IOException e) {
+            System.err.println(e);
+        }
+    }
+```
+We convert the stream `files` to an `Iterable` so we can use a normal `for` loop to iterate over the files.
+The loop body contains nested `try-catch`, `if`, and `for-loop` statements
+and uses `continue` in multiple places to abort executions of the outer loop body without aborting the whole loop.
+
+Simplicity is subjective.
+Depending on whether we are more familiar with the Stream API (including `peek` and `mapMulti`) 
+or with imperative control flow constructs (including `Iterable` and `continue`)
+the functional or the imperative version of the program might seem easier to understand.
+
+Regarding extensibility,
+we could argue that the stream pipeline is easier to extend,
+because streams provide additional operations that might become useful,
+for example to count the number of matching lines.
