@@ -156,7 +156,7 @@ As we do not throw an `UncheckedIOException` anymore, we do not need to handle i
                     .forEach(System.out::println);
 -       } catch (IOException | UncheckedIOException e) {
 +       } catch (IOException e) {
-            System.err.println(e.getMessage());
+            System.err.println(e);
         }
 ```
 The adjusted program now prints search results from subsequent files, even if a previous file cannot be read successfully.
