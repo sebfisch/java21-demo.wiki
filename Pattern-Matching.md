@@ -16,12 +16,12 @@ Here is an example program that searches through all files in a given folder.
 ```java
 public class FileSearch {
     public static void main(final String[] args) {
-        final Path srcPath = Path.of(args[0]);
+        final Path folderPath = Path.of(args[0]);
         final String regExp = args[1];
         final Predicate<String> isMatching = Pattern.compile(regExp).asPredicate();
 
-        try (Stream<Path> srcFiles = Files.walk(srcPath).filter(Files::isRegularFile)) {
-            srcFiles
+        try (Stream<Path> files = Files.walk(folderPath).filter(Files::isRegularFile)) {
+            files
                     .map(Path::toAbsolutePath)
                     .map(filePath-> FileMatches.from(filePath, isMatching))
                     .filter(matches -> !matches.matchingLines().isEmpty())
@@ -62,11 +62,10 @@ We can run the program in the root folder of this repository to find all definit
 ```console
 me@java-dev:~/java21-demo$ java -cp target/classes sebfisch.FileSearch src 'sealed interface'
 /home/me/java21-demo/src/main/java/sebfisch/expressions/Expr.java
-public sealed interface Expr {
-    public sealed interface Const extends Expr permits Small, Num {
-    public sealed interface OpExpr extends Expr permits Unary, Binary {
-    public sealed interface Unary extends OpExpr permits Neg {
-    public sealed interface Binary extends OpExpr permits Add, Sub, Mul, Div {
+public sealed interface Expr extends Rec<Expr> {
+    sealed interface Const extends Expr permits Small, Num {
+    sealed interface OpExpr extends Expr permits Neg, Bin {
+    sealed interface Bin extends OpExpr, Rec.Binary<Expr> permits Add, Sub, Mul, Div {
 /home/me/java21-demo/src/main/java/sebfisch/util/Partial.java
 public sealed interface Partial<R, E> {
 ```
@@ -144,8 +143,8 @@ Now, the stream pipeline can be changed to include two more lines after the call
 No other changes to the stream pipeline are necessary.
 As we do not throw an `UncheckedIOException` anymore, we do not need to handle it.
 ```diff
-        try (Stream<Path> srcFiles = Files.walk(srcPath).filter(Files::isRegularFile)) {
-            srcFiles
+        try (Stream<Path> files = Files.walk(folderPath).filter(Files::isRegularFile)) {
+            files
                     .map(Path::toAbsolutePath)
                     .map(filePath -> FileMatches.from(filePath, isMatching))
 +                   .peek(partial -> partial.ifFailure(System.err::println))
@@ -178,8 +177,7 @@ Compare your program to the original one discussing relevant aspects of the resp
 # Complex Recursive Types
 
 Programs often handle data that is tree shaped.
-Tree structures are inherently recursive:
-inner nodes contain other trees as children, and leaves are nodes without children.
+Tree structures are inherently recursive: inner nodes contain other trees as children.
 Sealed classes and records available since JDK 17 significantly simplify the definition of trees
 as custom data types with different variants for inner nodes and leaves.
 
@@ -350,24 +348,23 @@ We do not translate corresponding APIs verbatim
 but can integrate the ideas with existing support for functional programming patterns such as streams.
 We will look at two examples of common patterns to see how following them can make programs more compositional.
 
-## Traversals and Queries
+## Traversals
 
 The definition of our type `Expr` for arithmetic expressions is recursive because variants implementing `OpExpr` contain child expressions of type `Expr`.
 As a result, many operations on expressions (like `format` above) are recursive.
 
 Complex recursive operations can often be implemented in terms of simpler and/or more general ones. 
-For example, the following operation for traversing all child expressions included in a single value of type `Expr` will turn out useful.
+For example, the following operation for traversing direct child expressions included in a single value of type `Expr` will turn out useful.
 ```java
-public sealed interface Expr {
-    // previous definitions omitted
-    default void forEachChild(final Consumer<Expr> action) {
-        switch (this) {
-            case Unary self -> {
-                action.accept(self.child());
+public final class Traverse {
+    public static void children(final Expr parent, final Consumer<Expr> action) {
+        switch (parent) {
+            case Unary p -> {
+                action.accept(p.child());
             }
-            case Binary self -> {
-                action.accept(self.left());
-                action.accept(self.right());
+            case Binary p -> {
+                action.accept(p.left());
+                action.accept(p.right());
             }
             case Const unused -> {
             }
@@ -375,48 +372,68 @@ public sealed interface Expr {
     }
 }
 ```
-The consumer passed to this method is called for each child expression.
+The consumer passed to this method is called for each child expression of the first argument.
 We can test this method by counting how often a passed consumer is called.
 ```java
     @Test
-    public void testTraversingChildren() {
+    void testTraversingChildren() {
         final Expr expr = new Expr.Add(new Expr.Neg(Expr.Small.ONE), new Expr.Num(2));
         AtomicInteger counter = new AtomicInteger(0);
-        expr.forEachChild(e -> { counter.incrementAndGet(); });
+        Traverse.children(expr, e -> { counter.incrementAndGet(); });
         assertEquals(2, counter.intValue());
     }
 ```
-Based on traversing children we can implement another method for traversing every included expression recursively.
+Based on traversing children we can implement two more methods:
+- one for traversing all nested expressions (children, their children, and so on)
+- and one for traversing all expressions, including the original one.
 ```java
-public sealed interface Expr {
-    // previous definitions omitted
-    default void forEachIncluded(final Consumer<Expr> action) {
-        action.accept(this);
-        forEachChild(child -> child.forEachIncluded(action));
+public final class Traverse {
+    // previous definition omitted
+    public static void nested(final Expr parent, final Consumer<Expr> action) {
+        Traverse.children(parent, child -> Traverse.all(child, action));
+    }
+    public static void all(final Expr parent, final Consumer<Expr> action) {
+        action.accept(parent);
+        Traverse.nested(parent, action);
     }
 }
 ```
-The consumer passed to this method is called for each included expression - the original one and all nested expressions.
-We can also test this method by counting how often a passed consumer is called.
+Note that these methods are mutually recursive.
+We can test them too by counting how often a passed consumer is called.
 ```java
     @Test
-    public void testTraversingSimpleExpression() {
+    void testTraversingNested() {
         final Expr expr = new Expr.Add(new Expr.Neg(Expr.Small.ONE), new Expr.Num(2));
         AtomicInteger counter = new AtomicInteger(0);
-        expr.forEachIncluded(e -> { counter.incrementAndGet(); });
+        Traverse.nested(expr, e -> { counter.incrementAndGet(); });
+        assertEquals(3, counter.intValue());
+    }
+
+    @Test
+    void testTraversingAll() {
+        final Expr expr = new Expr.Add(new Expr.Neg(Expr.Small.ONE), new Expr.Num(2));
+        AtomicInteger counter = new AtomicInteger(0);
+        Traverse.all(expr, e -> { counter.incrementAndGet(); });
         assertEquals(4, counter.intValue());
     }
 ```
+
+## Queries
+
 Java provides [Streams](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/stream/package-summary.html) to transform and consume multiple elements in a functional style.
-The following definitions enable stream programming for querying child expressions and all expressions included in a single value of type `Expr`.
+The following definitions enable stream programming for querying child expressions, nested expressions and all expressions included in a single value of type `Expr`.
 ```java
-public sealed interface Expr {
-    // previous definitions omitted
-    default Stream<Expr> children() {
-        return Stream.of(this).mapMulti(Expr::forEachChild);
+public final class Query {
+    public static Stream<Expr> children(Expr parent) {
+        return Stream.of(parent).mapMulti(Traverse::children);
     }
-    default Stream<Expr> included() {
-        return Stream.of(this).mapMulti(Expr::forEachIncluded);
+
+    public static Stream<Expr> nested(Expr parent) {
+        return Stream.of(parent).mapMulti(Traverse::nested);
+    }
+
+    public static Stream<Expr> all(Expr parent) {
+        return Stream.of(parent).mapMulti(Traverse::all);
     }
 }
 ```
@@ -426,8 +443,8 @@ and implement this notion as another method for the `Expr` type.
 ```java
 public sealed interface Expr {
     // previous definitions omitted
-    default long size() {
-        return included().filter(e -> e instanceof OpExpr).count();
+    default long opCount() {
+        return Query.all(this).filter(e -> e instanceof OpExpr).count();
     }
 }
 ```
@@ -446,24 +463,24 @@ we can test that the generator uses the same notion of size implemented by the `
     @ParameterizedTest
     @MethodSource("smallRandomExpression")
     public void generatedHasCorrectSize(ExprWithSize e) {
-        assertEquals(e.size(), e.expr().size());
+        assertEquals(e.size(), e.expr().opCount());
     }
 ```
 
 ### Task: Query Implementation
 
-Add a method `Expr.includedConstants` that returns an `IntStream` containing all constant values included in the expression.
+Add a method `Expr.constants` that returns an `IntStream` containing all constant values included in the expression.
 Add a test that checks the result of your method for a simple expression.
 
 ## Transformations
 
 Operations that transform an expression into another expression are a special case of recursive traversals.
-Our `Expr` type is immutable, so we cannot transform an arithmetic expression in place using `forEachIncluded`.
+Our `Expr` type is immutable, so we cannot transform an arithmetic expression in place using `Traverse`.
 However, we can define functions that take an expression as argument and return another expression as result.
 
 Here is an example of a function that replaces all occurrences of `Num(0)` with `Small.ZERO` and `Num(1)` with `Small.ONE`.
 ```java
-public final class Simplification {
+public final class Simpler {
     static Expr normalizeConst(Expr expr) {
         return switch (expr) {
             case Expr.Num(var value) when value == 0 -> Expr.Small.ZERO;
@@ -504,7 +521,7 @@ public sealed interface Expr {
 ```
 Here is the implementation of `withChild` within the `Neg` record.
 ```java
-        public Expr withChild(Expr child) {
+        public Neg withChild(Expr child) {
             return new Neg(child);
         }
 ```
@@ -515,7 +532,7 @@ making the definitions of `withChild` and `withChildren` obsolete.
 
 Now we can replace the last five cases in `normalizeConst` with two new ones.
 ```diff
-public final class Simplification {
+public final class Simpler {
     static Expr normalizeConst(Expr expr) {
         return switch (expr) {
             case Expr.Num(var value) when value == 0 -> Expr.Small.ZERO;
@@ -534,11 +551,11 @@ public final class Simplification {
 ```
 Here is another example of a transformation that evaluates multiplications where one factor is zero.
 ```java
-public final class Simplification {
+public final class Simpler {
     // previous definition omitted
     static Expr cancelMul(Expr expr) {
         return switch (expr) {
-            case Expr.Mul e when e.children().anyMatch(Expr.Small.ZERO::equals) -> Expr.Small.ZERO;
+            case Expr.Mul e when Query.children(e).anyMatch(Expr.Small.ZERO::equals) -> Expr.Small.ZERO;
             case Expr.Const e  -> e;
             case Expr.Unary e  -> e.withChild(cancelMul(e.child()));
             case Expr.Binary e -> e.withChildren(cancelMul(e.left()), cancelMul(e.right()));
@@ -547,9 +564,9 @@ public final class Simplification {
 }
 ```
 Here, only the first case is interesting and the remaining three cases are very similar to the definition before.
-We use stream programming with `children` to check if any of the child expressions is zero.
+We use stream programming with `Query.children` to check if any of the (direct) child expressions is zero.
 
-The function `cancelMul` can be more useful when applying it after `normalizeConst`,
+The function `cancelMul` can be more useful when applying it after `normalizeConst`
 because the check for zero uses `Small.ZERO` and not `Num(0)`.
 In order to combine the two functions, we can apply one after the other,
 but there is a better way.
@@ -561,7 +578,7 @@ However, implementing this in a compositional way is not straight-forward.
 
 We can start by removing the recursion from the shown transformations.
 ```diff
-public final class Simplification {
+public final class Simpler {
     static Expr normalizeConst(Expr expr) {
         return switch (expr) {
             case Expr.Num(var value) when value == 0 -> Expr.Small.ZERO;
@@ -574,7 +591,7 @@ public final class Simplification {
     }
     private static Expr cancelMul(Expr expr) {
         return switch (expr) {
-            case Expr.Mul e when e.children().anyMatch(Expr.Small.ZERO::equals) -> Expr.Small.ZERO;
+            case Expr.Mul e when Query.children(e).anyMatch(Expr.Small.ZERO::equals) -> Expr.Small.ZERO;
 -           case Expr.Const e  -> e;
 -           case Expr.Unary e  -> e.withChild(cancelMul(e.child()));
 -           case Expr.Binary e -> e.withChildren(cancelMul(e.left()), cancelMul(e.right()));
@@ -588,10 +605,13 @@ This brevity comes with a catch,
 because now the compiler cannot help us, if we accidentally forget to handle a case.
 Here, however, expressing that all uninteresting cases should be handled in the same way
 (not changing anything) is clearer than listing them all.
+And if we later add unrelated variants to `Expr`,
+we do not have to change the definitions of these transformations
+which are only concerned with constants and multiplications.
 
 We can now combine both transformations in a single definition.
 ```java
-public final class Simplification {
+public final class Simpler {
     // previous definitions omitted
     static Expr normalizeConstAndCancelMul(Expr expr) {
         return cancelMul(normalizeConst(switch (expr) {
@@ -600,7 +620,7 @@ public final class Simplification {
                 normalizeConstAndCancelMul(e.left()), 
                 normalizeConstAndCancelMul(e.right())
             );
-            default -> expr;
+            case Expr.Const e -> e;
         }));
     }
 }
@@ -614,8 +634,8 @@ but we can create a new abstraction to separate the two.
 @FunctionalInterface
 public interface Transform extends UnaryOperator<Expr> {
     static Transform of(Transform... transforms) {
-        final Transform noChange = expr -> expr;
-        return Stream.of(transforms).reduce(noChange, Transform::before);
+        final Transform id = e -> e;
+        return Stream.of(transforms).reduce(id, Transform::before);
     }
     default Transform before(Transform that) {
         return this.andThen(that)::apply;
@@ -627,38 +647,44 @@ A transform is a unary operator on expressions that supports operations for func
 The static method `of` expects an arbitrary number of transforms
 and returns a new transform applying all given transforms in the given order.
 
-We can define another method to apply a transform to every child expression of a given expression.
+Similar to our first traversal,
+we define a static method that applies a given transform to every (direct) child expression of a given expression.
 ```java
 public interface Transform extends UnaryOperator<Expr> {
     // previous definitions omitted
-    default Transform onEveryChild() {
-        return expr -> switch (expr) {
-            case Expr.Unary e -> e.withChild(apply(e.child()));
-            case Expr.Binary e -> e.withChildren(apply(e.left()), apply(e.right()));
-            case Expr.Const e -> e;
+    static Expr children(Expr parent, Transform tfm) {
+        return switch (parent) {
+            case Expr.Unary p  -> p.withChild(tfm.apply(p.child()));
+            case Expr.Binary p -> p.withChildren(tfm.apply(p.left()), tfm.apply(p.right()));
+            case Expr.Const p  -> p;
         };
     }
 }
 ```
-This definition returns a new transform 
-that calls the inherited `apply` method on every child expression.
-We can use it to define another method that applies a transform recursively to every included expression.
+This definition calls the inherited `apply` method on every child expression and returns the transformed expression.
+Again, we can use it to define two more methods that apply a given transform
+to all nested expressions and to all expressions included in a given expression.
 ```java
 public interface Transform extends UnaryOperator<Expr> {
     // previous definitions omitted
-    default Transform everywhere() {
-        return expr -> apply(everywhere().onEveryChild().apply(expr));
+    static Expr nested(Expr parent, Transform tfm) {
+        return Transform.children(parent, child -> Transform.all(child, tfm));
+    }
+    static Expr all(Expr parent, Transform tfm) {
+        return tfm.apply(Transform.nested(parent, tfm));
     }
 }
 ```
-We can use `everywhere` to define a transformation simplifying a given expression in a compositional way as follows.
+Like in `Traverse`, the methods `nested` and `all` are mutually recursive.
+We can use `Transform.all` to define a transformation simplifying a given expression in a compositional way as follows.
 ```java
-public final class Simplification {
-    public static final Transform OF_EXPR
-            = Transform.of(
-                    Simplification::normalizeConst,
-                    Simplification::cancelMul
-            ).everywhere();
+public final class Simpler {
+    public static Expr expression(Expr expr) {
+        return Transform.all(expr, Transform.of(
+                Simpler::normalizeConst,
+                Simpler::cancelMul
+        ));
+    }
 
     private static Expr normalizeConst(Expr expr) {
         return switch (expr) {
@@ -670,7 +696,7 @@ public final class Simplification {
 
     private static Expr cancelMul(Expr expr) {
         return switch (expr) {
-            case Expr.Mul e when e.children().anyMatch(Expr.Small.ZERO::equals) -> Expr.Small.ZERO;
+            case Expr.Mul e when Query.children(e).anyMatch(Expr.Small.ZERO::equals) -> Expr.Small.ZERO;
             default -> expr;
         };
     }
@@ -679,15 +705,15 @@ public final class Simplification {
 The following unit test checks that the transformation is applied correctly for a small example expression.
 ```java
     @Test
-    public void testSimplifyingSimpleExpression() {
+    void testSimplifyingSimpleExpression() {
         final Expr expr = new Expr.Mul(new Expr.Num(0), Expr.Small.ONE);
-        assertEquals(Expr.Small.ZERO, Simplification.OF_EXPR.apply(expr));
+        assertEquals(Expr.Small.ZERO, Simpler.expression(expr));
     }
 ```
 
 ### Task: Adding `Simplification`s
 
-Think about more ways to simplify arithmetic expressions (short of evaluating them) and add them to `Simplification.OF_EXPR`.
+Think about more ways to simplify arithmetic expressions (short of evaluating them) and extend the definition of `Simpler.expression` accordingly.
 
 ### Task: `Simplification` Tests
 
@@ -695,17 +721,20 @@ Implement a method `Expr.partialValue` that returns a result of type `Partial<In
 and add corresponding tests.
 Discuss advantages and disadvantages of implementing `partialValue` recursively or reusing the `value` method.
 
-Then use `partialValue` to test `Simplification.OF_EXPR` (with our without your improvements from the previous task.)
-Write a random test that checks if the value of a random expression remains the same after simplification.
+Then use `partialValue` to test `Simpler.expression` (with or without your extensions from the previous task.)
+Write a test that verifies that the value of random expressions remains the same after simplification.
 Think about expressions that might violate this property and restrict the inputs for the random test appropriately.
 
 ## Generic Traversals
 
 The presented implementations for queries and transformations can be generalized.
 In order to reuse them, we can move `Unary` and `Binary` to a parameterized interface 
-[`Tree<T extends Tree<T>>`](https://github.com/sebfisch/java21-demo/blob/latest/src/main/java/sebfisch/util/Tree.java)
-and implement the methods for traversals and queries as default methods in this interface.
-The interface `Transform` can be generalized as well and has been added as nested interface to `Tree`.
+[`Rec<C extends Rec<C>>`](https://github.com/sebfisch/java21-demo/blob/latest/src/main/java/sebfisch/util/traversal/Rec.java).
+The definitions in 
+[`Traverse`](https://github.com/sebfisch/java21-demo/blob/latest/src/main/java/sebfisch/util/traversal/Traverse.java),
+[`Query`](https://github.com/sebfisch/java21-demo/blob/latest/src/main/java/sebfisch/util/traversal/Query.java), and 
+[`Transform`](https://github.com/sebfisch/java21-demo/blob/latest/src/main/java/sebfisch/util/traversal/Transform.java)
+have been generalized appropriately.
 
 Apart from changing some types (and removing generic functionality) we do not have to change our implementation of `Expr`.
 
@@ -713,9 +742,10 @@ Apart from changing some types (and removing generic functionality) we do not ha
 
 Define a recursive algebraic data type `BoolExpr` to represent boolean expressions supporting constants ($true$ and $false$), negation ($\lnot$), conjunction ($\land$) and disjunction ($\lor$).
 
-Use the generic `Tree` interface to implement methods `BoolExpr.hasOr` und `BoolExpr.hasDoubleNot` that check if a boolean expression contains disjunction or double negation, respectively.
+Decorate your type and its variants with appropriate `Rec` interfaces
+and then use `Query.all` to implement methods `BoolExpr.hasDoubleNot` und `BoolExpr.hasOr` that check if a boolean expression contains double negation or disjunction, respectively.
 
-Implement an instance of `Tree.Transform` that can be used to eliminate all occurrences of
+Implement a static method `Simpler.boolExpr` that can be used to eliminate all occurrences of
 - double negation and
 - disjunction (using [de Morgan's laws](https://en.wikipedia.org/wiki/De_Morgan%27s_laws))
 
