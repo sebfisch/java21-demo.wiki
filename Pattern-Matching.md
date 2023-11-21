@@ -971,7 +971,7 @@ But the same optimizations would be possible in the implementation of `value`, i
 In the end, the `Partial` type can be useful for callers of `partialValue` 
 but complicates matters when using it for intermediate results in recursive definitions.
 
-Here are tests for `partialValue` mimicing the previous tests.
+Here are tests for `partialValue` mimicking the previous tests.
 ```java
     @Test
     public void testPartialDivisionByZero() {
