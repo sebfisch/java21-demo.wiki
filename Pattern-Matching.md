@@ -853,7 +853,7 @@ Here is an adjusted `value` method for `Expr`.
 ```
 It uses appropriate methods from `java.lang.Math` to detect integer overflow.
 
-The adjusted tests verify that all tested example throw an `ArithmeticException` now.
+The adjusted tests verify that all tested examples throw an `ArithmeticException` now.
 ```java
     @Test
     void testDivisionByZero() {
