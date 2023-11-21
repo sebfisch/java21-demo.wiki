@@ -815,7 +815,7 @@ The `main` method can be rewritten as follows.
     }
 ```
 We convert the stream `files` to an `Iterable` so we can use a normal `for` loop to iterate over the files.
-The loop body contains nested `try-catch`, `if`, and `for-loop` statements
+The loop body contains nested `try-catch`, `if`, and `for` statements
 and uses `continue` in multiple places to abort executions of the outer loop body without aborting the whole loop.
 
 Simplicity is subjective.
