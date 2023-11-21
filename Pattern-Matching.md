@@ -836,7 +836,7 @@ for example to count the number of matching lines.
 
 ## Fixing evaluation
 
-Here is an adjusted `value` mathod for `Expr`.
+Here is an adjusted `value` method for `Expr`.
 ```java
     default int value() {
         return switch (this) {
@@ -851,7 +851,7 @@ Here is an adjusted `value` mathod for `Expr`.
         };
     }
 ```
-It uses appropriate mathods from `java.lang.Math` to detect integer overflow.
+It uses appropriate methods from `java.lang.Math` to detect integer overflow.
 
 The adjusted tests verify that all tested example throw an `ArithmeticException` now.
 ```java
