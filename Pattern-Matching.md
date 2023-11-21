@@ -887,7 +887,7 @@ The following method can be added to `Expr` to compute all constants in an expre
                 .mapToInt(Expr::value);
     }
 ```
-It uses `Query.all` to compute and stream of all included expressions,
+It uses `Query.all` to compute a stream of all included expressions,
 filters it to keep only constant expressions,
 and evaluates the remaining constants to get an `IntStream`.
 
