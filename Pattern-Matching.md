@@ -373,6 +373,10 @@ public final class Traverse {
 }
 ```
 The consumer passed to this method is called for each child expression of the first argument.
+We do not use a default pattern for the final case so the compiler can verify exhaustiveness.
+As a result we introduce an unused variable which would be obsolete when using
+[Unnamed Patterns and Variables (Preview)](https://openjdk.org/jeps/443).
+
 We can test this method by counting how often a passed consumer is called.
 ```java
     @Test
@@ -711,11 +715,11 @@ The following unit test checks that the transformation is applied correctly for 
     }
 ```
 
-### Task: Adding `Simplification`s
+### Task: Adding Simplifications
 
 Think about more ways to simplify arithmetic expressions (short of evaluating them) and extend the definition of `Simpler.expression` accordingly.
 
-### Task: `Simplification` Tests
+### Task: Simplification Tests
 
 Implement a method `Expr.partialValue` that returns a result of type `Partial<Integer, ArithmeticException>`
 and add corresponding tests.
@@ -762,6 +766,8 @@ Furthermore, complex recursive types can now be processed succinctly,
 and common patterns for generic data traversal help build complex queries and transformations on such types from simpler ones.
 
 # Solutions
+
+All solutions are available on the `solutions` branch in this repository.
 
 ## `FileSearch` Refactoring
 
@@ -827,3 +833,288 @@ Regarding extensibility,
 we could argue that the stream pipeline is easier to extend,
 because streams provide additional operations that might become useful,
 for example to count the number of matching lines.
+
+## Fixing evaluation
+
+Here is an adjusted `value` mathod for `Expr`.
+```java
+    default int value() {
+        return switch (this) {
+            case Small.ZERO        -> 0;
+            case Small.ONE         -> 1;
+            case Num(var i)        -> i;
+            case Neg(var e)        -> Math.negateExact(e.value());
+            case Add(var l, var r) -> Math.addExact(l.value(), r.value());
+            case Sub(var l, var r) -> Math.subtractExact(l.value(), r.value());
+            case Mul(var l, var r) -> Math.multiplyExact(l.value(), r.value());
+            case Div(var l, var r) -> Math.divideExact(l.value(), r.value());
+        };
+    }
+```
+It uses appropriate mathods from `java.lang.Math` to detect integer overflow.
+
+The adjusted tests verify that all tested example throw an `ArithmeticException` now.
+```java
+    @Test
+    void testDivisionByZero() {
+        final Expr expr = new Expr.Div(Expr.Small.ONE, Expr.Small.ZERO);
+        assertThrows(ArithmeticException.class, () -> expr.value());
+    }
+
+    @Test
+    void testIntOverflow() {
+        final Expr expr = new Expr.Add(new Expr.Num(Integer.MAX_VALUE), Expr.Small.ONE);
+        assertThrows(ArithmeticException.class, () -> expr.value());
+    }
+
+    @Test
+    void testDivOverflow() {
+        final Expr expr = new Expr.Div(
+                new Expr.Num(Integer.MIN_VALUE),
+                new Expr.Neg(Expr.Small.ONE)
+        );
+        assertThrows(ArithmeticException.class, () -> expr.value());
+    }
+```
+
+## Query implementation
+
+The following method can be added to `Expr` to compute all constants in an expression.
+```java
+    default IntStream constants() {
+        return Query.all(this)
+                .filter(e -> e instanceof Expr.Const)
+                .mapToInt(Expr::value);
+    }
+```
+It uses `Query.all` to compute and stream of all included expressions,
+filters it to keep only constant expressions,
+and evaluates the remaining constants to get an `IntStream`.
+
+The following test checks the result of this method for a simple expression.
+```java
+    @Test
+    void testTraversingConstants() {
+        final Expr expr = new Expr.Add(Expr.Small.ONE, new Expr.Num(2));
+        assertArrayEquals(new int[]{1, 2}, expr.constants().toArray());
+    }
+```
+
+## Adding Simplifications
+
+We extend `Simpler.expression` with two more transformations.
+```diff
+    public static Expr expression(Expr expr) {
+        return Transform.all(expr, Transform.of(
+                Simpler::normalizeConst,
++               Simpler::removeNeg,
++               Simpler::removeId,
+                Simpler::cancelMul
+        ));
+    }
+```
+We place them between the two existing transformations so they can benefit from normalized constants
+and canceling of multiplications can benefit from them.
+
+The method `removeNeg` simplifies some occurrences of negated expressions.
+```java
+    private static Expr removeNeg(Expr expr) {
+        return switch (expr) {
+            case Expr.Neg(Expr.Neg(var e))        -> e;
+            case Expr.Add(var l, Expr.Neg(var r)) -> new Expr.Sub(l, r);
+            case Expr.Sub(var l, Expr.Neg(var r)) -> new Expr.Add(l, r);
+            default                               -> expr;
+        };
+    }
+```
+The definition is not recursive and uses a default case to handle uninteresting cases all at once.
+
+The method `removeId` partially evaluates additions and multiplications where one argument is the identity element.
+```java
+    private static Expr removeId(Expr expr) {
+        return switch (expr) {
+            case Expr.Add(var l, var r) when l == Expr.Small.ZERO -> r;
+            case Expr.Add(var l, var r) when r == Expr.Small.ZERO -> l;
+            case Expr.Mul(var l, var r) when l == Expr.Small.ONE  -> r;
+            case Expr.Mul(var l, var r) when r == Expr.Small.ONE  -> l;
+            default                                               -> expr;
+        };
+    }
+```
+Again, we use a single case for when no transformation is performed.
+
+It is possible that the result of `Simpler.expression` is not fully simplified,
+because earlier transformations can benefit from later ones.
+To fully simplify an expression, it might have to be simplified repeatedly.
+We could provide additional `Transform` methods that transform an expression repeatedly until nothing changes,
+but that was not part of this task.
+
+## Simplification Tests
+
+The following function returns a `Partial` value instead of throwing an exception.
+```java
+    default Partial<Integer, ArithmeticException> partialValue() {
+        try {
+            return new Partial.Success<>(value());
+        } catch (ArithmeticException e) {
+            return new Partial.Failure<>(e);
+        }
+    }
+```
+We reuse the `value` method instead of re-implementing evaluation with a `Partial` result.
+The latter would be possible and we could add `Partial.map` and `Partial.flatMap` to support such an implementation.
+But handling `Partial` intermediate results is still more cumbersome than reusing `value` and wrapping the result.
+An example of a new implementation might be that we could skip evaluation of some sub-expressions
+(for example if one argument of multiplication or division is zero.)
+But the same optimizations would be possible in the implementation of `value`, i.e., without the `Partial` type.
+
+In the end, the `Partial` type can be useful for callers of `partialValue` 
+but complicates matters when using it for intermediate results in recursive definitions.
+
+Here are tests for `partialValue` mimicing the previous tests.
+```java
+    @Test
+    public void testPartialDivisionByZero() {
+        final Expr expr = new Expr.Div(Expr.Small.ONE, Expr.Small.ZERO);
+        assertTrue(
+                expr.partialValue() instanceof Partial.Failure(var e)
+                && e instanceof ArithmeticException
+        );
+    }
+
+    @Test
+    public void testPartialIntOverflow() {
+        final Expr expr = new Expr.Add(new Expr.Num(Integer.MAX_VALUE), Expr.Small.ONE);
+        assertTrue(
+                expr.partialValue() instanceof Partial.Failure(var e)
+                && e instanceof ArithmeticException
+        );
+    }
+
+    @Test
+    public void testPartialDivOverflow() {
+        final Expr expr = new Expr.Div(
+                new Expr.Num(Integer.MIN_VALUE),
+                new Expr.Neg(Expr.Small.ONE)
+        );
+        assertTrue(
+                expr.partialValue() instanceof Partial.Failure(var e)
+                && e instanceof ArithmeticException
+        );
+```
+Here, record patterns in `instanceof` expressions are useful to check the wrapped exception.
+
+In principle, simplifying an expression should not change the result of evaluating it.
+However, `cancelMul` sometimes eliminates complex sub-expressions.
+If an eliminated expression leads to an `ArithmeticException`
+then the simplified expression (unlike the original one) might evaluate successfully.
+In order to verify that simplification does not change the result of evaluation,
+we restrict ourselves to those expressions that can be evaluated successfully.
+The following method generates such expressions.
+```java
+    static Stream<Expr> safeRandomExpression() {
+        return Stream.generate(GEN::randomExpr)
+                .filter(e -> e.partialValue() instanceof Partial.Success)
+                .limit(1000);
+    }
+```
+Now we can write a parameterized test that verifies that for expressions returned by `safeRandomExpression`
+the `value` method returns the same result before and after simplification.
+```java
+    @ParameterizedTest
+    @MethodSource("safeRandomExpression")
+    void simplifiedHasSameResult(Expr expr) {
+        assertEquals(expr.value(), Simpler.expression(expr).value());
+    }
+```
+
+## Implementing `BoolExpr`
+
+We can define an algebraic data type for boolean expressions as follows.
+```java
+public sealed interface BoolExpr extends Rec<BoolExpr> {
+    enum Const implements BoolExpr { TRUE, FALSE }
+    record Not(BoolExpr child) implements BoolExpr, Rec.Unary<BoolExpr> {
+        @Override
+        public Not withChild(BoolExpr child) {
+            return new Not(child);
+        }
+    }
+    sealed interface Bin extends BoolExpr, Rec.Binary<BoolExpr> permits And, Or {}
+    record And(BoolExpr left, BoolExpr right) implements Bin {
+        @Override
+        public And withChildren(BoolExpr left, BoolExpr right) {
+            return new And(left, right);
+        }
+    }
+    record Or(BoolExpr left, BoolExpr right) implements Bin {
+        @Override
+        public Or withChildren(BoolExpr left, BoolExpr right) {
+            return new Or(left, right);
+        }
+    }
+    // more to follow
+}
+```
+As we used appropriate `Rec` interfaces in the definition,
+we can use `Query.all` to check if an expression contains disjunction or double negation.
+```java
+    default boolean hasDoubleNot() {
+        return Query.all(this).filter(e -> e instanceof Not(Not(var unused))).count() > 0;
+    }
+
+    default boolean hasOr() {
+        return Query.all(this).filter(e -> e instanceof Or).count() > 0;
+    }
+```
+In the case of double negation, 
+a nested record pattern is helpful to check included expressions succinctly.
+
+Removing double negation and disjunction is tricky
+because removing disjunction might introduce double negation in a nested position.
+For example,
+when transforming $\lnot true \lor false$ the result of eliminating disjunction according to de Morgan's laws is $\lnot(\lnot\lnot true \land \lnot false)$.
+
+To eliminate all occurrences of double negation and disjunction, 
+we could perform two traversals: the first one eliminating disjunction and the second one eliminating double negation.
+The following definition achieves the same result with a single traversal.
+```java
+    public static BoolExpr boolExpr(BoolExpr be) {
+        return Transform.all(be, Transform.of(
+                Simpler::withoutDoubleNot,
+                Simpler::withoutOr, // may introduce double negation on grandchildren
+                Transform.of(Simpler::withoutDoubleNot).<BoolExpr>atChildren().atChildren()
+        ));
+    }
+```
+This implementation performs a cleanup step after eliminating disjunction during a single traversal.
+The cleanup step uses a method `atChildren` twice to descend to the grandchildren of the transformed expression.
+In front of the first call, we have to provide a hint to satisfy the type checker.
+The method `atChildren` is provided by the generalized implementation of `Transform<C>` and is defined as follows.
+```java
+    default <P extends Has<P, C>> Transform<P> atChildren() {
+        return parent -> Transform.children(parent, this);
+    }
+```
+Here, `Has<P, C>` is a generalized version of `Rec<C>` where the parent and child types can be different.
+We can still use it with implementations of `Rec<C>` like `BoolExpr`.
+
+For the sake of completeness, here are the definitions of `withoutDoubleNot` and `withoutOr`.
+```java
+    private static BoolExpr withoutDoubleNot(BoolExpr be) {
+        return switch (be) {
+            case BoolExpr.Not(BoolExpr.Not(var b)) -> b;
+            default                                -> be;
+        };
+    }
+
+    private static BoolExpr withoutOr(BoolExpr be) {
+        return switch (be) {
+            case BoolExpr.Or(var l, var r) ->
+                new BoolExpr.Not(new BoolExpr.And(new BoolExpr.Not(l), new BoolExpr.Not(r)));
+            default -> be;
+        };
+    }
+```
+Like the previous building blocks for complex transformations 
+they are not recursive and use a single case when no transformation is performed.
