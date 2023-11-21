@@ -964,7 +964,7 @@ The following function returns a `Partial` value instead of throwing an exceptio
 We reuse the `value` method instead of re-implementing evaluation with a `Partial` result.
 The latter would be possible and we could add `Partial.map` and `Partial.flatMap` to support such an implementation.
 But handling `Partial` intermediate results is still more cumbersome than reusing `value` and wrapping the result.
-An example of a new implementation might be that we could skip evaluation of some sub-expressions
+A potential advantage of a new implementation might be that we could skip evaluation of some sub-expressions
 (for example if one argument of multiplication or division is zero.)
 But the same optimizations would be possible in the implementation of `value`, i.e., without the `Partial` type.
 
