@@ -774,7 +774,7 @@ All solutions are available on the `solutions` branch in this repository.
 We can refoactor the `FileSearch` program to use normal exception handling and imperative control structures.
 
 The `FileMatches` record is not wrapped in a `Partial` value anymore.
-Instead, the `FileMatches.from` method now throws a normal `IOException`.
+Instead, the `FileMatches.from` method now throws an `IOException`.
 ```java
     private record FileMatches(Path filePath, List<String> matchingLines) {
         static FileMatches from(Path filePath, Predicate<String> isMatching) throws IOException {
