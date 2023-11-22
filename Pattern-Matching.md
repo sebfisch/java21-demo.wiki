@@ -797,7 +797,7 @@ and common patterns for generic data traversal help build complex queries and tr
 
 An interesting aspect of [Pattern Matching for switch](https://openjdk.org/jeps/441) we have not covered is null hostility.
 Unlike `instanceof` checks, which return `false` for null values,
-the switch construct is hostile to null values, i.e., it throws a `NullPointerException` when examining a null value.
+the switch construct throws a `NullPointerException` when examining a null value.
 However, when using the newly introduced case label for null values, this behavior is changed, 
 and the corresponding branch is executed instead.
 As a result, null checks can now be incorporated into switch constructs and do not need to be handled separately.
