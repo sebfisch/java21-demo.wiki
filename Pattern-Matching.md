@@ -1046,7 +1046,7 @@ The latter would be possible and we could add `Partial.map` and `Partial.flatMap
 However, handling `Partial` intermediate results is still more cumbersome than reusing `value` and wrapping the result.
 A potential advantage of a new implementation might be that we could skip the evaluation of some sub-expressions
 (for example, if one argument of multiplication or division is zero.)
-But the same optimizations would be possible in the implementation of `value`, i.e., without the `Partial` type.
+But the same optimizations would be possible in the implementation of `value` without the `Partial` type.
 
 In the end, the `Partial` type can be useful for callers of `partialValue` 
 but complicates matters when using it for intermediate results in recursive definitions.
