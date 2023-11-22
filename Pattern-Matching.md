@@ -748,7 +748,8 @@ The implementation of all methods for generic traversals is based on an interfac
 that is intended to be implemented by instances of `P` with children of type `C`.
 The static methods have different constraints on these type variables depending on whether they are recursive or not.
 
-Apart from changing some types (and removing generic functionality) we do not have to change our implementation of `Expr`.
+Apart from changing some types (and removing generic functionality) we do not have to change our implementation of `Expr`
+to use the generalized implementation.
 
 ### Task: Implementing `BoolExpr`
 
