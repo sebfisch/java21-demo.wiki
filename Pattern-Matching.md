@@ -507,6 +507,11 @@ which would make the guards obsolete in the first two cases.
 The third case overlaps with the previous cases and covers constants that cannot be normalized in the described way.
 The remaining cases handle the recursive transformation of child expressions.
 
+When cases are overlapping their order is important.
+In general, cases are tried from top to bottom, so more general cases should be placed below more specific ones.
+The compiler uses the notion of *dominance* to find out if one pattern matches in all cases another does.
+It is a compile-time error to place a dominating pattern before a dominated one.
+
 In order to unify the recursive cases,
 we can add an additional method to the interfaces `Unary` and `Binary` as follows.
 ```diff
