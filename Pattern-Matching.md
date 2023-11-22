@@ -22,7 +22,7 @@ highlights the robustness of pattern matching in Java.
 Building on this example, we will see how core ideas from functional programming, especially related to data traversal, 
 can be integrated into Java, leveraging streams and other functional programming patterns. 
 This section reinforces the versatility of using algebraic data types and pattern matching in Java.
-Interestingly, we can generalize the definitions for data traversal such that they can be reused for other tree-shaped data types.
+Interestingly, we can generalize the definitions for data traversal such that they can be reused for other tree-structured data types.
 
 # Errors as Values
 
