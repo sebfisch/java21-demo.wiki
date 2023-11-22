@@ -7,6 +7,22 @@ since [Records](https://openjdk.org/jeps/395) and [Sealed Classes](https://openj
 In JDK 21 [Record Patterns](https://openjdk.org/jeps/440) and [Pattern Matching for switch](https://openjdk.org/jeps/441)
 are a significant step forward for manipulating values of such data types.
 
+In this part of the demo we will see different use cases that demonstrate the new features.
+The first example uses a file search program to illustrate how algebraic data types are useful in stream pipelines, 
+especially in handling errors as values when using a functional programming style.
+This approach, which enhances compositional programming without affecting the control flow,
+enables us to handle failures seamlessly, 
+demonstrating a practical application of algebraic data types.
+
+The next example of handling tree-structured data with sealed classes and records
+underlines the importance of pattern matching in simplifying the manipulation of complex, recursive data types.
+An emphasis on the compiler's role in verifying all cases in pattern matching
+highlights the robustness of pattern matching in Java.
+
+Building on this example, we will see how core ideas from functional programming, especially related to data traversal, 
+can be integrated into Java, leveraging streams and other functional programming patterns. 
+This section reinforces the versatility of using algebraic data types and pattern matching in Java.
+
 # Errors as Values
 
 Algebraic data types are well-suited to represent results of computations where failure is an expected outcome.
