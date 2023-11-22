@@ -5,7 +5,7 @@ as well as to extract components from product types (like records.)
 Defining algebraic data types in Java is much simpler 
 since [Records](https://openjdk.org/jeps/395) and [Sealed Classes](https://openjdk.org/jeps/409) have been available.
 In JDK 21 [Record Patterns](https://openjdk.org/jeps/440) and [Pattern Matching for switch](https://openjdk.org/jeps/441)
-are a significant step forward for processing values of such data types.
+are a significant step forward for manipulating values of such data types.
 
 # Errors as Values
 
