@@ -1,4 +1,4 @@
-Pattern matching is a feature that found its way from functional programming into Java.
+Pattern matching is a feature that found its way from functional programming to Java.
 It is often used with (but not limited to) [algebraic data types](https://sebfisch.github.io/java-data/)
 where patterns are used to distinguish different variants of sum types (or union types) 
 as well as to extract components from product types (like records.)
@@ -7,7 +7,7 @@ since [Records](https://openjdk.org/jeps/395) and [Sealed Classes](https://openj
 In JDK 21 [Record Patterns](https://openjdk.org/jeps/440) and [Pattern Matching for switch](https://openjdk.org/jeps/441)
 are a significant step forward for manipulating values of such data types.
 
-In this part of the demo we will see different use cases that demonstrate the new features.
+In this part of the demo, we will see different use cases that demonstrate the new features.
 The first example uses a file search program to illustrate how algebraic data types are useful in stream pipelines, 
 especially in handling errors as values when using a functional programming style.
 This approach, which enhances compositional programming without affecting the control flow,
@@ -25,7 +25,7 @@ This section reinforces the versatility of using algebraic data types and patter
 
 # Errors as Values
 
-Algebraic data types are well-suited to represent results of computations where failure is an expected outcome.
+Algebraic data types are well-suited to represent the results of computations where failure is an expected outcome.
 Representing errors as values turns out to be especially useful in programs
 using a stream pipeline to process multiple elements in a [functional style](https://sebfisch.github.io/java-fun/).
 Here is an example program that searches through all files in a given folder.
@@ -70,7 +70,7 @@ Apart from `map` and `filter` the pipeline uses
 to print file paths and 
 [`mapMulti`](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/stream/Stream.html#mapMulti(java.util.function.BiConsumer))
 to create a stream of matching lines.
-As a result of demand driven evaluation,
+As a result of the demand-driven evaluation,
 file paths appear interleaved with matching lines from the corresponding file.
 The preceding filter ensures that only paths from files that include matching lines are printed.
 
@@ -111,11 +111,11 @@ We would like to add this feature without breaking the compositional nature of t
 ## `Partial` Type and Record Patterns
 
 Once failing read access is an integral part of our program behavior,
-it makes sense to not treat is as exceptional.
+it makes sense to not treat it as exceptional.
 Moreover, exceptions change the control flow of programs,
-which is problematic in combination with demand driven execution of stream pipelines.
-In order to handle anticipated problems in a compositional way without interfering with control flow,
-we can define a data type for results of computations where failure is an expected outcome.
+which is problematic in combination with the demand-driven execution of stream pipelines.
+To handle anticipated problems in a compositional way without interfering with control flow,
+we can define a data type for the results of computations where failure is an expected outcome.
 ```java
 public sealed interface Partial<R, E> {
     record Success<R, E>(R result) implements Partial<R, E> {}
@@ -126,7 +126,7 @@ public sealed interface Partial<R, E> {
 The `Partial` type is similar to `Optional` but allows to store additional information in case of failure.
 Without such information, it is essentially the same: `Optional<T>` is semantically equivalent to `Partial<T, Void>`.
 
-Inspired by `Optional.ifPresent`, we can define `Partial.ifSuccess` to handle results of successful computations.
+Inspired by `Optional.ifPresent`, we can define `Partial.ifSuccess` to handle the results of successful computations.
 ```java
     default void ifSuccess(Consumer<R> action) {
         if (this instanceof Success(var result)) {
@@ -135,7 +135,7 @@ Inspired by `Optional.ifPresent`, we can define `Partial.ifSuccess` to handle re
     }
 ```
 The `instanceof` check uses a record pattern to extract the result of a successful computation.
-Another method `ifFailure` can be defined in a similar way.
+Another method `ifFailure` can be defined similarly.
 
 ## `FileSearch` Improvement
 
@@ -192,7 +192,7 @@ Compare your program to the original one discussing relevant aspects of the resp
 
 # Complex Recursive Types
 
-Programs often handle data that is tree shaped.
+Programs often handle data that is tree-shaped.
 Tree structures are inherently recursive: inner nodes contain other trees as children.
 Sealed classes and records available since JDK 17 significantly simplify the definition of trees
 as custom data types with different variants for inner nodes and leaves.
@@ -390,7 +390,7 @@ public final class Traverse {
 ```
 The consumer passed to this method is called for each child expression of the first argument.
 We do not use a default pattern for the final case so the compiler can verify exhaustiveness.
-As a result we introduce an unused variable which would be obsolete when using
+As a result, we introduce an unused variable which would be obsolete when using
 [Unnamed Patterns and Variables (Preview)](https://openjdk.org/jeps/443).
 
 We can test this method by counting how often a passed consumer is called.
@@ -441,7 +441,7 @@ We can test them too by counting how often a passed consumer is called.
 ## Queries
 
 Java provides [Streams](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/stream/package-summary.html) to transform and consume multiple elements in a functional style.
-The following definitions enable stream programming for querying child expressions, nested expressions and all expressions included in a single value of type `Expr`.
+The following definitions enable stream programming for querying child expressions, nested expressions, and all expressions included in a single value of type `Expr`.
 ```java
 public final class Query {
     public static Stream<Expr> children(Expr parent) {
@@ -496,7 +496,7 @@ Add a test that checks the result of your method for a simple expression.
 
 Operations that transform an expression into another expression are a special case of recursive traversals.
 Our `Expr` type is immutable, so we cannot transform an arithmetic expression in place using `Traverse`.
-However, we can define functions that take an expression as argument and return another expression as result.
+However, we can define functions that take an expression as an argument and return another expression as a result.
 
 Here is an example of a function that replaces all occurrences of `Num(0)` with `Small.ZERO` and `Num(1)` with `Small.ONE`.
 ```java
@@ -517,7 +517,7 @@ public final class Simpler {
 ```
 This definition is much longer than the verbal description preceding it,
 because only the first two cases are interesting.
-They use a *guard* to check the component of the `Num` record in order to decide if the expression should be normalized.
+They use a *guard* to check the component of the `Num` record to decide if the expression should be normalized.
 Future versions of Java might support constants as nested patterns,
 which would make the guards obsolete in the first two cases.
 The third case overlaps with the previous cases and covers constants that cannot be normalized in the described way.
@@ -529,8 +529,8 @@ The compiler uses the notion of *dominance* to find out if one pattern matches i
 It is a compile-time error to place a dominating pattern before a dominated one.
 So, moving the `Expr.Const e` pattern to the top in `normalizeConst` is not allowed.
 
-In order to unify the recursive cases,
-we can add an additional method to the interfaces `Unary` and `Binary` as follows.
+To unify the recursive cases,
+we can add a method to the interfaces `Unary` and `Binary` as follows.
 ```diff
 public sealed interface Expr {
     // other variants omitted
@@ -551,7 +551,7 @@ Here is the implementation of `withChild` within the `Neg` record.
             return new Neg(child);
         }
 ```
-The result is a new instance of `Neg` with the given argument as child expression.
+The result is a new instance of `Neg` with the given argument as the child expression.
 The records `Add`, `Sub`, `Mul`, and `Div` can be extended to override `withChildren` in a similar way.
 Future versions of Java might support [record reconstruction](https://mail.openjdk.org/pipermail/amber-spec-experts/2022-June/003461.html)
 making the definitions of `withChild` and `withChildren` obsolete.
@@ -590,17 +590,17 @@ public final class Simpler {
 }
 ```
 Here, only the first case is interesting and the remaining three cases are very similar to the definition before.
-We use stream programming with `Query.children` to check if any of the (direct) child expressions is zero.
+We use stream programming with `Query.children` to check if any of the (direct) child expressions are zero.
 
 The function `cancelMul` can be more useful when applying it after `normalizeConst`
 because the check for zero uses `Small.ZERO` and not `Num(0)`.
-In order to combine the two functions, we can apply one after the other,
+To combine the two functions, we can apply one after the other,
 but there is a better way.
 
 We have already seen that half of the cases of the shown transformations are not very interesting and mostly concerned with recursive calls.
 Now, as an additional disadvantage, combining different transformations would lead to multiple recursive traversals of an expression.
 Both transformations can be performed with a single recursive traversal.
-However, implementing this in a compositional way is not straight-forward.
+However, implementing this in a compositional way is not straightforward.
 
 We can start by removing the recursion from the shown transformations.
 ```diff
@@ -627,8 +627,8 @@ public final class Simpler {
 }
 ```
 All uninteresting cases are collapsed into a single default case for each definition.
-This brevity comes with a catch,
-because now the compiler cannot help us, if we accidentally forget to handle a case.
+This brevity comes with a catch
+because now the compiler cannot help us if we accidentally forget to handle a case.
 Here, however, expressing that all uninteresting cases should be handled in the same way
 (not changing anything) is clearer than listing them all.
 And if we later add unrelated variants to `Expr`,
@@ -689,7 +689,7 @@ public interface Transform extends UnaryOperator<Expr> {
 ```
 This definition calls the inherited `apply` method on every child expression and returns the transformed expression.
 Again, we can use it to define two more methods that apply a given transform
-to all nested expressions and to all expressions included in a given expression.
+to all nested expressions, and all expressions included in a given expression.
 ```java
 public interface Transform extends UnaryOperator<Expr> {
     // previous definitions omitted
@@ -754,7 +754,7 @@ Think about expressions that might violate this property and restrict the inputs
 ## Generic Traversals
 
 The presented implementations for queries and transformations can be generalized.
-In order to reuse them, we can move `Unary` and `Binary` to a parameterized interface 
+To reuse them, we can move `Unary` and `Binary` to a parameterized interface 
 [`Rec<C extends Rec<C>>`](https://github.com/sebfisch/java21-demo/blob/latest/src/main/java/sebfisch/util/traversal/Rec.java).
 The definitions in 
 [`Traverse`](https://github.com/sebfisch/java21-demo/blob/latest/src/main/java/sebfisch/util/traversal/Traverse.java),
@@ -778,7 +778,7 @@ to use the generalized implementation.
 Define a recursive algebraic data type `BoolExpr` to represent boolean expressions supporting constants ($true$ and $false$), negation ($\lnot$), conjunction ($\land$) and disjunction ($\lor$).
 
 Decorate your type and its variants with appropriate `Rec` interfaces
-and then use `Query.all` to implement methods `BoolExpr.hasDoubleNot` und `BoolExpr.hasOr` that check if a boolean expression contains double negation or disjunction, respectively.
+and then use `Query.all` to implement methods `BoolExpr.hasDoubleNot` and `BoolExpr.hasOr` that check if a boolean expression contains double negation or disjunction, respectively.
 
 Implement a static method `Simpler.boolExpr` that can be used to eliminate all occurrences of
 - double negation and
@@ -790,7 +790,7 @@ Write a test that verifies that the result of transforming $\lnot (\lnot true \l
 # Summary
 
 In this part of the demo,
-we have seen how pattern matching features added to JDK 21 help write more compositional code.
+we have seen how pattern-matching features added to JDK 21 help write more compositional code.
 Representing errors as values becomes economical with algebraic data types
 and enables targeted error handling without disturbing the control flow of stream pipelines.
 Furthermore, complex recursive types can now be manipulated succinctly,
@@ -799,11 +799,11 @@ and common patterns for generic data traversal help build complex queries and tr
 An interesting aspect of [Pattern Matching for switch](https://openjdk.org/jeps/441) we have not covered is null hostility.
 Unlike `instanceof` checks, which return `false` for null values,
 the switch construct is hostile to null values, i.e., it throws a `NullPointerException` when examining a null value.
-However, when using the newly introduced case label for null values, this behaviour is changed, 
+However, when using the newly introduced case label for null values, this behavior is changed, 
 and the corresponding branch is executed instead.
 As a result, null checks can now be incorporated into switch constructs and do not need to be handled separately.
 
-An intersting aspect of exhaustiveness checking is what happens when a previously compiled switch construct is not exhaustive
+An interesting aspect of exhaustiveness checking is what happens when a previously compiled switch construct is not exhaustive
 because it has not been recompiled since new variants have been added to the examined data type.
 Recompilation would fail due to exhaustiveness checking,
 but if we run the old switch construct on a new value without recompiling it
@@ -815,7 +815,7 @@ All solutions are available on the `solutions` branch in this repository.
 
 ## `FileSearch` Refactoring
 
-We can refoactor the `FileSearch` program to use normal exception handling and imperative control structures.
+We can refactor the `FileSearch` program to use normal exception handling and imperative control structures.
 
 The `FileMatches` record is not wrapped in a `Partial` value anymore.
 Instead, the `FileMatches.from` method now throws an `IOException`.
@@ -1007,9 +1007,9 @@ The following function returns a `Partial` value instead of throwing an exceptio
 ```
 We reuse the `value` method instead of re-implementing evaluation with a `Partial` result.
 The latter would be possible and we could add `Partial.map` and `Partial.flatMap` to support such an implementation.
-But handling `Partial` intermediate results is still more cumbersome than reusing `value` and wrapping the result.
-A potential advantage of a new implementation might be that we could skip evaluation of some sub-expressions
-(for example if one argument of multiplication or division is zero.)
+However, handling `Partial` intermediate results is still more cumbersome than reusing `value` and wrapping the result.
+A potential advantage of a new implementation might be that we could skip the evaluation of some sub-expressions
+(for example, if one argument of multiplication or division is zero.)
 But the same optimizations would be possible in the implementation of `value`, i.e., without the `Partial` type.
 
 In the end, the `Partial` type can be useful for callers of `partialValue` 
@@ -1051,8 +1051,8 @@ Here, record patterns in `instanceof` expressions are useful to check the wrappe
 In principle, simplifying an expression should not change the result of evaluating it.
 However, `cancelMul` sometimes eliminates complex sub-expressions.
 If an eliminated expression leads to an `ArithmeticException`
-then the simplified expression (unlike the original one) might evaluate successfully.
-In order to verify that simplification does not change the result of evaluation,
+then the simplified expression (unlike the original one) might be evaluated successfully.
+To verify that simplification does not change the result of evaluation,
 we restrict ourselves to those expressions that can be evaluated successfully.
 The following method generates such expressions.
 ```java
@@ -1112,7 +1112,7 @@ we can use `Query.all` to check if an expression contains disjunction or double 
     }
 ```
 In the case of double negation, 
-a nested record pattern is helpful to check included expressions succinctly.
+a nested record pattern helps check included expressions succinctly.
 
 Removing double negation and disjunction is tricky
 because removing disjunction might introduce double negation in a nested position.
@@ -1132,7 +1132,7 @@ The following definition achieves the same result with a single traversal.
     }
 ```
 This implementation performs a cleanup step after eliminating disjunction during a single traversal.
-The cleanup step uses a method `atChildren` twice to descend to the grandchildren of the transformed expression.
+The cleanup step uses the method `atChildren` twice to descend to the grandchildren of the transformed expression.
 In front of the first call, we have to provide a hint to satisfy the type checker.
 The method `atChildren` is provided by the generalized implementation of `Transform<C>` and is defined as follows.
 ```java
