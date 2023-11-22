@@ -746,7 +746,7 @@ Static methods provide an easy way to define additional constraints on type vari
 [bounded type parameters](https://docs.oracle.com/javase/tutorial/java/generics/bounded.html).
 The implementation of all methods for generic traversals is based on an interface `Has<P, C>`
 that is intended to be implemented by instances of `P` with children of type `C`.
-The static methods have different constraints on there type variables depending on whether they are recursive or not.
+The static methods have different constraints on these type variables depending on whether they are recursive or not.
 
 Apart from changing some types (and removing generic functionality) we do not have to change our implementation of `Expr`.
 
