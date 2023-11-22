@@ -942,13 +942,11 @@ The adjusted tests verify that all tested examples throw an `ArithmeticException
         final Expr expr = new Expr.Div(Expr.Small.ONE, Expr.Small.ZERO);
         assertThrows(ArithmeticException.class, () -> expr.value());
     }
-
     @Test
     void testIntOverflow() {
         final Expr expr = new Expr.Add(new Expr.Num(Integer.MAX_VALUE), Expr.Small.ONE);
         assertThrows(ArithmeticException.class, () -> expr.value());
     }
-
     @Test
     void testDivOverflow() {
         final Expr expr = new Expr.Div(
