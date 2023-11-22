@@ -762,7 +762,7 @@ In this part of the demo,
 we have seen how pattern matching features added to JDK 21 help write more compositional code.
 Representing errors as values becomes economical with algebraic data types
 and enables targeted error handling without disturbing the control flow of stream pipelines.
-Furthermore, complex recursive types can now be processed succinctly,
+Furthermore, complex recursive types can now be manipulated succinctly,
 and common patterns for generic data traversal help build complex queries and transformations on such types from simpler ones.
 
 # Solutions
