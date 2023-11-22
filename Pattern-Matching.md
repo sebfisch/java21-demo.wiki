@@ -1079,6 +1079,7 @@ Here are tests for `partialValue` mimicking the previous tests.
                 expr.partialValue() instanceof Partial.Failure(var e)
                 && e instanceof ArithmeticException
         );
+    }
 ```
 Here, record patterns in `instanceof` expressions are useful to check the wrapped exception.
 
