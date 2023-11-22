@@ -202,9 +202,9 @@ A famous example defines different variants of arithmetic expressions as recursi
 In Java, we can define such a type as a sealed interface with nested definitions for the variants.
 ```java
 public sealed interface Expr {
-    public sealed interface Const extends Expr permits Small, Num {}
-    public enum Small implements Const { ZERO, ONE }
-    public record Num(int intValue) implements Const {}
+    sealed interface Const extends Expr permits Small, Num {}
+    enum Small implements Const { ZERO, ONE }
+    record Num(int intValue) implements Const {}
     // more variants to follow
 }
 ```
@@ -218,13 +218,13 @@ We can distinguish them by how many child expressions they contain.
 ```java
 public sealed interface Expr {
     // previous variants omitted
-    public sealed interface OpExpr extends Expr permits Unary, Binary {
+    sealed interface OpExpr extends Expr permits Unary, Binary {
         String op();
     }
-    public sealed interface Unary extends OpExpr permits Neg {
+    sealed interface Unary extends OpExpr permits Neg {
         Expr child();
     }
-    public sealed interface Binary extends OpExpr permits Add, Sub, Mul, Div {
+    sealed interface Binary extends OpExpr permits Add, Sub, Mul, Div {
         Expr left();
         Expr right();
     }
@@ -236,10 +236,10 @@ The remaining variants can be implemented as records.
 ```java
 public sealed interface Expr {
     // previous variants omitted
-    public record Neg(Expr child) implements Unary {
+    record Neg(Expr child) implements Unary {
         public String op() { return "-"; }
     }
-    public record Add(Expr left, Expr right) implements Binary {
+    record Add(Expr left, Expr right) implements Binary {
         public String op() { return "+"; }
     }
     // similar definitions for Sub, Mul, and Div omitted
@@ -301,7 +301,7 @@ Some additional observations:
 We can check that `value` works for a simple expression with a unit test.
 ```java
     @Test
-    public void testEvaluatingSimpleExpression() {
+    void testEvaluatingSimpleExpression() {
         final Expr expr = new Expr.Add(Expr.Small.ONE, new Expr.Num(2));
         assertEquals(3, expr.value());
     }
@@ -309,7 +309,7 @@ We can check that `value` works for a simple expression with a unit test.
 Here is a similar test for `format`.
 ```java
     @Test
-    public void testFormattingSimpleExpression() {
+    void testFormattingSimpleExpression() {
         final Expr expr = new Expr.Add(Expr.Small.ONE, new Expr.Num(2));
         final String string = "(1 + 2)";
         assertEquals(string, expr.format());
@@ -319,12 +319,12 @@ This repository comes with a [Parser](https://github.com/sebfisch/java21-demo/bl
 and we can check that when parsing and then formatting (or the other way around) the result is the same value we started with, at least for some expressions and strings.
 ```java
     @Test
-    public void testFormattingParsedExpr() {
+    void testFormattingParsedExpr() {
         final String string = "(1 + 2)";
         assertEquals(string, new Parser(string).parseExpression().format());
     }
     @Test
-    public void testParsingFormattedExpr() {
+    void testParsingFormattedExpr() {
         final Expr expr = new Parser("(1 + 2)").parseExpression();
         assertEquals(expr, new Parser(expr.format()).parseExpression());
     }
@@ -338,7 +338,7 @@ and we can use it to check that formatting an expression and then parsing the re
     }
     @ParameterizedTest
     @MethodSource("randomExpression")
-    public void parsedIsSameAsFormatted(Expr expr) {
+    void parsedIsSameAsFormatted(Expr expr) {
         assertEquals(expr, new Parser(expr.format()).parseExpression());
     }
 ```
@@ -448,11 +448,9 @@ public final class Query {
     public static Stream<Expr> children(Expr parent) {
         return Stream.of(parent).mapMulti(Traverse::children);
     }
-
     public static Stream<Expr> nested(Expr parent) {
         return Stream.of(parent).mapMulti(Traverse::nested);
     }
-
     public static Stream<Expr> all(Expr parent) {
         return Stream.of(parent).mapMulti(Traverse::all);
     }
@@ -474,7 +472,7 @@ By checking it for small size values,
 we can test that the generator uses the same notion of size implemented by the `size` method.
 ```java
     private record ExprWithSize(Expr expr, int size) {}
-    public static Stream<ExprWithSize> smallRandomExpression() {
+    static Stream<ExprWithSize> smallRandomExpression() {
         return IntStream.range(0, 100).boxed().mapMulti((size, addToStream) -> {
             IntStream.range(0, 10).forEach(unused -> {
                 addToStream.accept(new ExprWithSize(GEN.randomExpr(size), size));
@@ -483,7 +481,7 @@ we can test that the generator uses the same notion of size implemented by the `
     }
     @ParameterizedTest
     @MethodSource("smallRandomExpression")
-    public void generatedHasCorrectSize(ExprWithSize e) {
+    void generatedHasCorrectSize(ExprWithSize e) {
         assertEquals(e.size(), e.expr().opCount());
     }
 ```
@@ -535,11 +533,11 @@ we can add a method to the interfaces `Unary` and `Binary` as follows.
 ```diff
 public sealed interface Expr {
     // other variants omitted
-    public sealed interface Unary extends OpExpr permits Neg {
+    sealed interface Unary extends OpExpr permits Neg {
         Expr child();
 +       Expr withChild(Expr child);
     }
-    public sealed interface Binary extends OpExpr permits Add, Sub, Mul, Div {
+    sealed interface Binary extends OpExpr permits Add, Sub, Mul, Div {
         Expr left();
         Expr right();
 +       Expr withChildren(Expr left, Expr right);
@@ -1058,25 +1056,23 @@ but complicates matters when using it for intermediate results in recursive defi
 Here are tests for `partialValue` mimicking the previous tests.
 ```java
     @Test
-    public void testPartialDivisionByZero() {
+    void testPartialDivisionByZero() {
         final Expr expr = new Expr.Div(Expr.Small.ONE, Expr.Small.ZERO);
         assertTrue(
                 expr.partialValue() instanceof Partial.Failure(var e)
                 && e instanceof ArithmeticException
         );
     }
-
     @Test
-    public void testPartialIntOverflow() {
+    void testPartialIntOverflow() {
         final Expr expr = new Expr.Add(new Expr.Num(Integer.MAX_VALUE), Expr.Small.ONE);
         assertTrue(
                 expr.partialValue() instanceof Partial.Failure(var e)
                 && e instanceof ArithmeticException
         );
     }
-
     @Test
-    public void testPartialDivOverflow() {
+    void testPartialDivOverflow() {
         final Expr expr = new Expr.Div(
                 new Expr.Num(Integer.MIN_VALUE),
                 new Expr.Neg(Expr.Small.ONE)
