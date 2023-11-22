@@ -811,6 +811,45 @@ an `IncompatibleClassChangeError` is thrown.
 
 # Solutions
 
+Before you read through the solutions I recommend you try to solve the tasks yourself.
+Here is a brief summary intended to help you decide to pick tasks based on your experience.
+
+[`FileSearch` Refactoring](#task-filesearch-refactoring) is an interesting task if you are new to the functional programming style 
+and would like to compare the functional design with a more traditional imperative design. 
+Replicating the behavior of the file search program imperatively is not trivial,
+so if you currently prefer imperative programs to functional ones,
+this task might pose an interesting challenge.
+However, the solution does not involve any of the new features in JDK 21.
+If you already appreciate the benefits of functional program design,
+feel free to start with a different task.
+
+[Fixing evaluation](#task-fixing-evaluation) provides the opportunity to read and adjust a function that uses pattern matching.
+You do not need to write your own patterns for this task.
+Adjusting the tests, you can take a first look at the unit tests provided in this repository.
+The main focus of this task is to review pattern matching and research the standard library for math functions.
+If you want to use pattern matching in your own programs, feel free to start with a different task.
+
+[Query implementation](#task-query-implementation) requires you to review the implementation of `Query` methods for recursive data traversal.
+Once you understand how they can be used, you can solve the task using appropriate methods from the Stream API.
+
+[Adding Simplifications](#task-adding-simplifications) requires you to review the `Transform` methods for recursive data transformation
+and then use pattern matching to define your own functions to manipulate arithmetic expressions.
+If you want to write your own functions with pattern matching right away, feel free to start with this task.
+
+[Simplification tests](#task-simplification-tests) makes you think about using the `Partial` type for handling errors as values.
+The second part of the task is concerned with reviewing more advanced aspects of the provided unit tests such as parameterized tests.
+The benefits of using the `Partial` type will become apparent when defining a custom method for test inputs as a stream pipeline.
+
+[Implementing `BoolExpr`](#task-implementing-boolexpr) is the most comprehensive task.
+It involves defining a new algebraic data type from scratch as well as using presented operations for tree traversal.
+It also invites you to investigate the generic implementation of the traversal functionality
+so you can make use of it for the new data type.
+Implementing the suggested transformations requires you to think deeply about their interaction.
+Combining them in a single traversal requires a clever idea.
+If you are up for a challenge, you can start directly with this task.
+It touches on everything discussed in this part of the demo, 
+except for *errors as values* and random testing which are covered by the previous task.
+
 All solutions are available on the `solutions` branch in this repository.
 
 ## `FileSearch` Refactoring
