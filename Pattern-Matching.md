@@ -740,6 +740,14 @@ The definitions in
 [`Transform`](https://github.com/sebfisch/java21-demo/blob/latest/src/main/java/sebfisch/util/traversal/Transform.java)
 have been generalized appropriately.
 
+The decision to define static methods in `Traverse`, `Query`, and `Transform` is an interesting design choice
+that was motivated by their generalization to other data types.
+Static methods provide an easy way to define additional constraints on type variables via
+[bounded type parameters](https://docs.oracle.com/javase/tutorial/java/generics/bounded.html).
+The implementation of all methods for generic traversals is based on an interface `Has<P, C>`
+that is intended to be implemented by instances of `P` with children of type `C`.
+The static methods have different constraints on there type variables depending on whether they are recursive or not.
+
 Apart from changing some types (and removing generic functionality) we do not have to change our implementation of `Expr`.
 
 ### Task: Implementing `BoolExpr`
