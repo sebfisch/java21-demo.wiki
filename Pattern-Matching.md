@@ -511,6 +511,7 @@ When cases are overlapping their order is important.
 In general, cases are tried from top to bottom, so more general cases should be placed below more specific ones.
 The compiler uses the notion of *dominance* to find out if one pattern matches in all cases another does.
 It is a compile-time error to place a dominating pattern before a dominated one.
+So, moving the `Expr.Const e` pattern to the top in `normalizeConst` is not allowed.
 
 In order to unify the recursive cases,
 we can add an additional method to the interfaces `Unary` and `Binary` as follows.
