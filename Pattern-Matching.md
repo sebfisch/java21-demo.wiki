@@ -785,7 +785,7 @@ Unlike `instanceof` checks, which return `false` for null values,
 the switch construct is hostile to null values, i.e., it throws a `NullPointerException` when examining a null value.
 However, when using the newly introduced case label for null values, this behaviour is changed, 
 and the corresponding branch is executed instead.
-As a result, null checks can now be incorporated into the switch construct and do not need to be handled separately.
+As a result, null checks can now be incorporated into switch constructs and do not need to be handled separately.
 
 An intersting aspect of exhaustiveness checking is what happens when a previously compiled switch construct is not exhaustive
 because it has not been recompiled since new variants have been added to the examined data type.
