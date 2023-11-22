@@ -813,7 +813,7 @@ an `IncompatibleClassChangeError` is thrown.
 # Solutions
 
 Before you read through the solutions I recommend you try to solve the tasks yourself.
-Here is a brief summary intended to help you decide to pick tasks based on your experience.
+Here is a brief summary intended to help you pick tasks based on your experience.
 
 [`FileSearch` Refactoring](#task-filesearch-refactoring) is an interesting task if you are new to the functional programming style 
 and would like to compare the functional design with a more traditional imperative design. 
