@@ -632,7 +632,7 @@ This brevity comes with a catch
 because now the compiler cannot help us if we accidentally forget to handle a case.
 Here, however, expressing that all uninteresting cases should be handled in the same way
 (not changing anything) is clearer than listing them all.
-This disadvantage of using a default case can be outweighed by its advantage:
+The disadvantage of using a default case can be outweighed by its advantage:
 if we later add unrelated variants to `Expr`,
 we do not have to change the definitions of these transformations
 which are only concerned with constants and multiplications.
