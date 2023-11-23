@@ -298,7 +298,7 @@ Some additional observations:
 
 ### Interlude: Random Testing
 
-We can check that `value` works for a simple expression with a unit test.
+We can check that `value` works for $1+2$ with a unit test.
 ```java
     @Test
     void testEvaluatingSimpleExpression() {
@@ -395,7 +395,7 @@ We do not use a default pattern for the final case, so the compiler can verify e
 As a result, we introduce an unused variable which would be obsolete when using
 [Unnamed Patterns and Variables (Preview)](https://openjdk.org/jeps/443).
 
-We can test this method by counting how often a passed consumer is called.
+We can test this method by counting how often a passed consumer is called on $-1 + 2$.
 ```java
     @Test
     void testTraversingChildren() {
@@ -421,7 +421,7 @@ public final class Traverse {
 }
 ```
 These methods are mutually recursive.
-We can test them too by counting how often a passed consumer is called.
+We can test them too by counting how often a passed consumer is called on $-1 + 2$.
 ```java
     @Test
     void testTraversingNested() {
@@ -732,7 +732,7 @@ public final class Simpler {
     }
 }
 ```
-The following unit test checks that the transformation is applied correctly for a small example expression.
+The following unit test checks that the transformation is applied correctly for $0 \times 1$.
 ```java
     @Test
     void testSimplifyingSimpleExpression() {
@@ -810,7 +810,7 @@ As a result, null checks can now be incorporated into switch constructs and do n
 An interesting aspect of exhaustiveness checking is what happens when a previously compiled switch construct is not exhaustive
 because it has not been recompiled since new variants have been added to the examined data type.
 Recompilation would fail due to exhaustiveness checking.
-But if we run the old switch construct on a new value without recompiling it
+If we run the old switch construct on a new value without recompiling it
 an `IncompatibleClassChangeError` is thrown.
 
 # Solutions
@@ -976,7 +976,7 @@ It uses `Query.all` to compute a stream of all included expressions,
 filters it to keep only constant expressions,
 and evaluates the remaining constants to get an `IntStream`.
 
-The following test checks the result of this method for a simple expression.
+The following test checks the result of this method for $1+2$.
 ```java
     @Test
     void testTraversingConstants() {
