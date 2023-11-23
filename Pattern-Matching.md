@@ -63,7 +63,7 @@ public class FileSearch {
     }
 }
 ```
-The program defines a record holding a file path and a list of matching lines.
+The program contains a record holding a file path and a list of matching lines.
 The `main` method uses a stream pipeline to print all lines from files in the given folder
 that match a given regular expression together with corresponding absolute file paths.
 Apart from `map` and `filter` the pipeline uses 
@@ -176,7 +176,7 @@ As we do not throw an `UncheckedIOException` anymore, we do not need to handle i
             System.err.println(e);
         }
 ```
-The adjusted program now prints search results from subsequent files, even if a previous file cannot be read successfully.
+The program now prints search results from subsequent files, even if a previous file cannot be read successfully.
 ```console
 me@java-dev:~/java21-demo$ chmod a-r src/main/java/sebfisch/expressions/Expr.java 
 me@java-dev:~/java21-demo$ java -cp target/classes sebfisch.FileSearch src 'sealed interface'
@@ -187,8 +187,8 @@ public sealed interface Partial<R, E> {
 
 ### Task: `FileSearch` Refactoring
 
-Refactor the [`FileSearch`](https://github.com/sebfisch/java21-demo/blob/latest/src/main/java/sebfisch/FileSearch.java) program
-(not changing its improved behavior) to use normal exception handling instead of representing errors as values.
+Refactor the improved [`FileSearch`](https://github.com/sebfisch/java21-demo/blob/latest/src/main/java/sebfisch/FileSearch.java) program
+(maintaining its robustness in the presence of failing read access) to use normal exception handling instead of representing errors as values.
 Compare your program to the original one discussing relevant aspects of the respective designs like simplicity and extensibility.
 
 # Complex Recursive Types
@@ -198,7 +198,7 @@ Tree structures are inherently recursive: inner nodes contain other trees as chi
 Sealed classes and records available since JDK 17 significantly simplify the definition of trees
 as custom data types with different variants for inner nodes and leaves.
 
-A famous example defines different variants of arithmetic expressions as recursive type with different numbers of child expressions depending on the variant.
+A famous example represents different variants of arithmetic expressions with a recursive type where different variants can have different numbers of child expressions.
 In Java, we can define such a type as a sealed interface with nested definitions for the variants.
 ```java
 public sealed interface Expr {
@@ -245,8 +245,8 @@ public sealed interface Expr {
     // similar definitions for Sub, Mul, and Div omitted
 }
 ```
-Note that we do not need to override the methods `child`, `left`, and `right` defined by the `Unary` and `Binary` interfaces,
-because the record definitions provide these methods automatically based on their components.
+We do not need to override the methods `child`, `left`, and `right` defined by the `Unary` and `Binary` interfaces,
+because the records provide these methods automatically based on their components.
 We only override the method `op` which has a different implementation for each variant.
 As an alternative to modeling binary expressions with different operators as different record types,
 we could instead define a single record `Binary` with an additional component for the string representation of the operator.
@@ -315,8 +315,8 @@ Here is a similar test for `format`.
         assertEquals(string, expr.format());
     }
 ```
-This repository comes with a [Parser](https://github.com/sebfisch/java21-demo/blob/latest/src/main/java/sebfisch/expressions/Parser.java) for the defined expressions type,
-and we can check that when parsing and then formatting (or the other way around) the result is the same value we started with, at least for some expressions and strings.
+This repository comes with a [Parser](https://github.com/sebfisch/java21-demo/blob/latest/src/main/java/sebfisch/expressions/Parser.java) for the defined expressions.
+We can check that when parsing and then formatting (or the other way around) the result is the same value we started with, at least for some expressions and strings.
 ```java
     @Test
     void testFormattingParsedExpr() {
@@ -329,8 +329,8 @@ and we can check that when parsing and then formatting (or the other way around)
         assertEquals(expr, new Parser(expr.format()).parseExpression());
     }
 ```
-This repository also comes with a random [Generator](https://github.com/sebfisch/java21-demo/blob/latest/src/main/java/sebfisch/expressions/Generator.java) for the defined expression type,
-and we can use it to check that formatting an expression and then parsing the result results in the original expression for a large number of randomly generated expressions.
+This repository also comes with a random [Generator](https://github.com/sebfisch/java21-demo/blob/latest/src/main/java/sebfisch/expressions/Generator.java) for the defined expression type.
+We can use it to check that formatting an expression and then parsing the result results in the original expression for a large number of randomly generated expressions.
 ```java
     private static final Generator GEN = new Generator();
     public static Stream<Expr> randomExpression() {
@@ -352,8 +352,8 @@ The [unit tests for arithmetic expressions](https://github.com/sebfisch/java21-d
 
 Change the implementation of `Expr.value` using appropriate methods from
 [`java.lang.Math`](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Math.html)
-such that it throws an `ArithmeticException` whenever integer overflow occurs during evaluation
-and adjust the tests accordingly.
+so it throws an `ArithmeticException` whenever integer overflow occurs during evaluation.
+Adjust the tests accordingly.
 
 # Tree Traversals
 
@@ -363,7 +363,7 @@ we can transfer core ideas for
 from functional programming to Java.
 We do not translate corresponding APIs verbatim 
 but can integrate the ideas with existing support for functional programming patterns such as streams.
-We will look at two examples of common patterns to see how following them can make programs more compositional.
+We will look at definitions for traversals, queries, and transformations to see how using them can make programs more compositional.
 
 ## Traversals
 
@@ -389,8 +389,9 @@ public final class Traverse {
     }
 }
 ```
-The consumer passed to this method is called for each child expression of the first argument.
-We do not use a default pattern for the final case so the compiler can verify exhaustiveness.
+Similar to the `forEach` method of streams, `Traverse.children` calls the passed consumer for each child expression of the first argument.
+
+We do not use a default pattern for the final case, so the compiler can verify exhaustiveness.
 As a result, we introduce an unused variable which would be obsolete when using
 [Unnamed Patterns and Variables (Preview)](https://openjdk.org/jeps/443).
 
@@ -419,7 +420,7 @@ public final class Traverse {
     }
 }
 ```
-Note that these methods are mutually recursive.
+These methods are mutually recursive.
 We can test them too by counting how often a passed consumer is called.
 ```java
     @Test
@@ -429,7 +430,6 @@ We can test them too by counting how often a passed consumer is called.
         Traverse.nested(expr, e -> { counter.incrementAndGet(); });
         assertEquals(3, counter.intValue());
     }
-
     @Test
     void testTraversingAll() {
         final Expr expr = new Expr.Add(new Expr.Neg(Expr.Small.ONE), new Expr.Num(2));
@@ -456,7 +456,7 @@ public final class Query {
     }
 }
 ```
-Using these methods, we can now implement more queries as a stream pipeline.
+Using these methods, we can implement more queries as a stream pipeline.
 For example, we could define the size of an expression as the number of operators it contains 
 and implement this notion as another method for the `Expr` type.
 ```java
@@ -469,7 +469,7 @@ public sealed interface Expr {
 ```
 Incidentally, our random generator for expressions supports a `size` parameter.
 By checking it for small size values,
-we can test that the generator uses the same notion of size implemented by the `size` method.
+we can verify that the generator uses the number of operators as its notion of size.
 ```java
     private record ExprWithSize(Expr expr, int size) {}
     static Stream<ExprWithSize> smallRandomExpression() {
@@ -494,7 +494,7 @@ Add a test that checks the result of your method for a simple expression.
 ## Transformations
 
 Operations that transform an expression into another expression are a special case of recursive traversals.
-Our `Expr` type is immutable, so we cannot transform an arithmetic expression in place using `Traverse`.
+Our `Expr` type is immutable, so we cannot transform its instances in place using `Traverse`.
 However, we can define functions that take an expression as an argument and return another expression as a result.
 
 Here is an example of a function that replaces all occurrences of `Num(0)` with `Small.ZERO` and `Num(1)` with `Small.ONE`.
@@ -574,7 +574,8 @@ public final class Simpler {
     }
 }
 ```
-Here is another example of a transformation that evaluates multiplications where one factor is zero.
+Here is another example of a transformation. 
+It evaluates multiplications where one factor is zero.
 ```java
 public final class Simpler {
     // previous definition omitted
@@ -588,13 +589,14 @@ public final class Simpler {
     }
 }
 ```
-Here, only the first case is interesting and the remaining three cases are very similar to the definition before.
-We use stream programming with `Query.children` to check if any of the (direct) child expressions are zero.
+Here, only the first case is interesting.
+Inside the guard, we use stream programming with `Query.children` to check if any of the (direct) child expressions are zero.
+The remaining three cases are very similar to the definition before.
 
 The function `cancelMul` can be more useful when applying it after `normalizeConst`
 because the check for zero uses `Small.ZERO` and not `Num(0)`.
-To combine the two functions, we can apply one after the other,
-but there is a better way.
+To combine the two functions, we can apply one after the other.
+But there is a better way.
 
 We have already seen that half of the cases of the shown transformations are not very interesting and mostly concerned with recursive calls.
 Now, as an additional disadvantage, combining different transformations would lead to multiple recursive traversals of an expression.
@@ -630,11 +632,12 @@ This brevity comes with a catch
 because now the compiler cannot help us if we accidentally forget to handle a case.
 Here, however, expressing that all uninteresting cases should be handled in the same way
 (not changing anything) is clearer than listing them all.
-And if we later add unrelated variants to `Expr`,
+Here, this disadvantage of using a default case may be outweighed by its advantage:
+if we later add unrelated variants to `Expr`,
 we do not have to change the definitions of these transformations
 which are only concerned with constants and multiplications.
 
-We can now combine both transformations in a single definition.
+Now we can combine both transformations in a definition that performs a single recursive traversal.
 ```java
 public final class Simpler {
     // previous definitions omitted
@@ -653,8 +656,8 @@ public final class Simpler {
 This function first applies itself recursively to all nested expressions
 and then calls `normalizeConst` and `cancelMul` on the resulting expression.
 Extending the definition to apply additional transformations would still be cumbersome,
-because it conflates function composition with recursion,
-but we can create a new abstraction to separate the two.
+because it conflates function composition with recursion.
+But we can create a new abstraction to separate the two.
 ```java
 @FunctionalInterface
 public interface Transform extends UnaryOperator<Expr> {
@@ -669,11 +672,12 @@ public interface Transform extends UnaryOperator<Expr> {
 }
 ```
 A transform is a unary operator on expressions that supports operations for function composition with a specialized type.
-The static method `of` expects an arbitrary number of transforms
-and returns a new transform applying all given transforms in the given order.
+The static method `of` expects an arbitrary number of transforms.
+It returns a new transform that applies all given transforms in order.
 
-Similar to our first traversal,
-we define a static method that applies a given transform to every (direct) child expression of a given expression.
+Similar to `Traverse.children` and `Query.children`,
+we define a static method `Transform.children` that applies a given transform to every (direct) child expression of a given expression.
+This method returns an new expression if children are transformed.
 ```java
 public interface Transform extends UnaryOperator<Expr> {
     // previous definitions omitted
@@ -686,9 +690,11 @@ public interface Transform extends UnaryOperator<Expr> {
     }
 }
 ```
-This definition calls the inherited `apply` method on every child expression and returns the transformed expression.
-Again, we can use it to define two more methods that apply a given transform
-to all nested expressions, and all expressions included in a given expression.
+Unless the given expression is a constant, we call the inherited `apply` method on every child expression and return a transformed expression.
+
+Like in `Traverse`, we can use `children` to define two more methods.
+They return a potentially updated expression and apply a given transform
+to all nested expressions or all expressions included in a given expression.
 ```java
 public interface Transform extends UnaryOperator<Expr> {
     // previous definitions omitted
@@ -700,8 +706,9 @@ public interface Transform extends UnaryOperator<Expr> {
     }
 }
 ```
-Like in `Traverse`, the methods `nested` and `all` are mutually recursive.
-We can use `Transform.all` to define a transformation simplifying a given expression in a compositional way as follows.
+Again, the methods `nested` and `all` are mutually recursive.
+
+Now we can use `Transform.all` to define a transformation simplifying a given expression in a compositional way.
 ```java
 public final class Simpler {
     public static Expr expression(Expr expr) {
@@ -710,7 +717,6 @@ public final class Simpler {
                 Simpler::cancelMul
         ));
     }
-
     private static Expr normalizeConst(Expr expr) {
         return switch (expr) {
             case Expr.Num(var value) when value == 0 -> Expr.Small.ZERO;
@@ -718,7 +724,6 @@ public final class Simpler {
             default -> expr;
         };
     }
-
     private static Expr cancelMul(Expr expr) {
         return switch (expr) {
             case Expr.Mul e when Query.children(e).anyMatch(Expr.Small.ZERO::equals) -> Expr.Small.ZERO;
@@ -761,11 +766,11 @@ The definitions in
 [`Transform`](https://github.com/sebfisch/java21-demo/blob/latest/src/main/java/sebfisch/util/traversal/Transform.java)
 have been generalized appropriately.
 
-The decision to define static methods in `Traverse`, `Query`, and `Transform` is an interesting design choice
-that was motivated by their generalization to other data types.
+The decision to define static methods in `Traverse`, `Query`, and `Transform` is an interesting design choice.
 Static methods provide an easy way to define additional constraints on type variables via
 [bounded type parameters](https://docs.oracle.com/javase/tutorial/java/generics/bounded.html).
-The implementation of all methods for generic traversals is based on an interface `Has<P, C>`
+The implementation of all methods for generic traversals is based on an interface
+[`Has<P, C>`](https://github.com/sebfisch/java21-demo/blob/latest/src/main/java/sebfisch/util/traversal/Has.java)
 that is intended to be implemented by instances of `P` with children of type `C`.
 The static methods have different constraints on these type variables depending on whether they are recursive or not.
 
@@ -804,25 +809,25 @@ As a result, null checks can now be incorporated into switch constructs and do n
 
 An interesting aspect of exhaustiveness checking is what happens when a previously compiled switch construct is not exhaustive
 because it has not been recompiled since new variants have been added to the examined data type.
-Recompilation would fail due to exhaustiveness checking,
-but if we run the old switch construct on a new value without recompiling it
+Recompilation would fail due to exhaustiveness checking.
+But if we run the old switch construct on a new value without recompiling it
 an `IncompatibleClassChangeError` is thrown.
 
 # Solutions
 
-Before you read through the solutions I recommend you try to solve the tasks yourself.
-Here is a brief summary intended to help you pick tasks based on your experience.
+Before you read through the solutions I recommend you try to solve the tasks yourself so your solutions are not influenced by mine.
+Here is a brief summary intended to help you prioritize tasks based on your experience and interest.
 
 [`FileSearch` Refactoring](#task-filesearch-refactoring) is an interesting task if you are new to the functional programming style 
 and would like to compare the functional design with a more traditional imperative design. 
-Replicating the behavior of the file search program imperatively is not trivial,
-so if you currently prefer imperative programs to functional ones,
+Replicating the behavior of the file search program imperatively is not trivial.
+If you currently prefer imperative programs to functional ones
 this task might pose an interesting challenge.
 However, the solution does not involve any of the new features in JDK 21.
 If you already appreciate the benefits of functional program design,
 feel free to start with a different task.
 
-[Fixing evaluation](#task-fixing-evaluation) provides the opportunity to read and adjust a function that uses pattern matching.
+[Fixing evaluation](#task-fixing-evaluation) provides an opportunity to read and adjust a function that uses pattern matching.
 You do not need to write your own patterns for this task.
 Adjusting the tests, you can take a first look at the unit tests provided in this repository.
 The main focus of this task is to review pattern matching and research the standard library for math functions.
@@ -837,17 +842,16 @@ If you want to write your own functions with pattern matching right away, feel f
 
 [Simplification tests](#task-simplification-tests) makes you think about using the `Partial` type for handling errors as values.
 The second part of the task is concerned with reviewing more advanced aspects of the provided unit tests such as parameterized tests.
-The benefits of using the `Partial` type will become apparent when defining a custom method for test inputs as a stream pipeline.
+Using the `Partial` type will pay off when defining a custom method for test inputs as a stream pipeline.
 
 [Implementing `BoolExpr`](#task-implementing-boolexpr) is the most comprehensive task.
 It involves defining a new algebraic data type from scratch as well as using presented operations for tree traversal.
 It also invites you to investigate the generic implementation of the traversal functionality
 so you can make use of it for the new data type.
-Implementing the suggested transformations requires you to think deeply about their interaction.
-Combining them in a single traversal requires a clever idea.
+Implementing the suggested simplifications requires you to think deeply about their interaction, especially if you want to combine them in a single traversal.
 If you are up for a challenge, you can start directly with this task.
 It touches on everything discussed in this part of the demo, 
-except for *errors as values* and random testing which are covered by the previous task.
+except for *errors as values* and random testing (but those are covered by the previous task.)
 
 All solutions are available on the `solutions` branch in this repository.
 
@@ -855,7 +859,7 @@ All solutions are available on the `solutions` branch in this repository.
 
 We can refactor the `FileSearch` program to use normal exception handling and imperative control structures.
 
-The `FileMatches` record is not wrapped in a `Partial` value anymore.
+We do not wrap the `FileMatches` record in a `Partial` value anymore.
 Instead, the `FileMatches.from` method now throws an `IOException`.
 ```java
     private record FileMatches(Path filePath, List<String> matchingLines) {
@@ -867,7 +871,7 @@ Instead, the `FileMatches.from` method now throws an `IOException`.
         }
     }
 ```
-The `main` method can be rewritten as follows.
+We can rewrite the `main` method to use an imperative design instead of a stream pipeline.
 ```java
     public static void main(final String[] args) {
         final Path folderPath = Path.of(args[0]);
@@ -902,9 +906,10 @@ The `main` method can be rewritten as follows.
         }
     }
 ```
-We convert the stream `files` to an `Iterable` so we can use a normal `for` loop to iterate over the files.
+We convert the stream `files` to an `Iterable` so we can use a traditional `for` loop to iterate over the files.
 The loop body contains nested `try-catch`, `if`, and `for` statements
-and uses `continue` in multiple places to abort executions of the outer loop body without aborting the whole loop.
+and uses `continue` in multiple places to manipulate control flow.
+The statement aborts the current execution of the outer loop body without aborting the whole loop.
 
 Simplicity is subjective.
 Depending on whether we are more familiar with the Stream API (including `peek` and `mapMulti`) 
@@ -933,7 +938,7 @@ Here is an adjusted `value` method for `Expr`.
         };
     }
 ```
-It uses appropriate methods from `java.lang.Math` to detect integer overflow.
+We use appropriate methods from `java.lang.Math` to detect integer overflow.
 
 The adjusted tests verify that all tested examples throw an `ArithmeticException` now.
 ```java
@@ -1049,7 +1054,7 @@ A potential advantage of a new implementation might be that we could skip the ev
 But the same optimizations would be possible in the implementation of `value` without the `Partial` type.
 
 In the end, the `Partial` type can be useful for callers of `partialValue` 
-but complicates matters when using it for intermediate results in recursive definitions.
+but complicates recursive definitions when using it for intermediate results.
 
 Here are tests for `partialValue` mimicking the previous tests.
 ```java
@@ -1168,15 +1173,14 @@ The following definition achieves the same result with a single traversal.
 ```
 This implementation performs a cleanup step after eliminating disjunction during a single traversal.
 The cleanup step uses the method `atChildren` twice to descend to the grandchildren of the transformed expression.
-In front of the first call, we have to provide a hint to satisfy the type checker.
+In front of the first call of `atChildren` we have to provide a hint to the type checker.
 The method `atChildren` is provided by the generalized implementation of `Transform<C>` and is defined as follows.
 ```java
     default <P extends Has<P, C>> Transform<P> atChildren() {
         return parent -> Transform.children(parent, this);
     }
 ```
-Here, `Has<P, C>` is a generalized version of `Rec<C>` where the parent and child types can be different.
-We can still use it with implementations of `Rec<C>` like `BoolExpr`.
+We can use this method with implementations of `Rec<C>` like `BoolExpr` because `Rec` extends the more general interface `Has`.
 
 For the sake of completeness, here are the definitions of `withoutDoubleNot` and `withoutOr`.
 ```java
