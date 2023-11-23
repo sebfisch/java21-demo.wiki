@@ -589,7 +589,7 @@ public final class Simpler {
     }
 }
 ```
-Here, only the first case is interesting.
+Only the first case is interesting.
 Inside the guard, we use stream programming with `Query.children` to check if any of the (direct) child expressions are zero.
 The remaining three cases are very similar to the definition before.
 
@@ -1086,7 +1086,7 @@ Here are tests for `partialValue` mimicking the previous tests.
         );
     }
 ```
-Here, record patterns in `instanceof` expressions are useful to check the wrapped exception.
+Record patterns in `instanceof` expressions are useful to check the wrapped exception.
 
 In principle, simplifying an expression should not change the result of evaluating it.
 However, `cancelMul` sometimes eliminates complex sub-expressions.
