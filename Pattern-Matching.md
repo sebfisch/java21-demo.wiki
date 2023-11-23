@@ -851,7 +851,7 @@ so you can make use of it for the new data type.
 Implementing the suggested simplifications requires you to think deeply about their interaction, especially if you want to combine them in a single traversal.
 If you are up for a challenge, you can start directly with this task.
 It touches on everything discussed in this part of the demo, 
-except for *errors as values* and random testing (but those are covered by the previous task.)
+except for *errors as values* and random testing (but both are covered by the previous task.)
 
 All solutions are available on the `solutions` branch in this repository.
 
