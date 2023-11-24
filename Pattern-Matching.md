@@ -34,12 +34,14 @@ Here is an example program that searches through all files in a given folder.
 public class FileSearch {
     public static void main(final String[] args) {
         final Path folderPath = Path.of(args[0]);
-        final String regExp = args[1];
-        final Predicate<String> isMatching = Pattern.compile(regExp).asPredicate();
+        final String extension = args[1];
+        final Predicate<String> isMatching = Pattern.compile(args[2]).asPredicate();
 
-        try (Stream<Path> files = Files.walk(folderPath).filter(Files::isRegularFile)) {
+        try (Stream<Path> files = Files.walk(folderPath)) {
             files
                     .map(Path::toAbsolutePath)
+                    .filter(Files::isRegularFile)
+                    .filter(filePath -> filePath.toString().endsWith(extension))
                     .map(filePath-> FileMatches.from(filePath, isMatching))
                     .filter(matches -> !matches.matchingLines().isEmpty())
                     .peek(matches -> System.out.println(matches.filePath()))
@@ -77,7 +79,7 @@ The preceding filter ensures that only paths from files that include matching li
 
 We can run the program in the root folder of this repository to find all definitions of sealed interfaces.
 ```console
-me@java-dev:~/java21-demo$ java -cp target/classes sebfisch.FileSearch src 'sealed interface'
+me@java-dev:~/java21-demo$ java -cp target/classes sebfisch.FileSearch src .java 'sealed interface'
 /home/me/java21-demo/src/main/java/sebfisch/expressions/Expr.java
 public sealed interface Expr extends Rec<Expr> {
     sealed interface Const extends Expr permits Small, Num {
@@ -100,7 +102,7 @@ the whole pipeline is aborted.
 We can use `chmod` to remove read access for `Expr.java` before running the search program again.
 ```console
 me@java-dev:~/java21-demo$ chmod a-r src/main/java/sebfisch/expressions/Expr.java 
-me@java-dev:~/java21-demo$ java -cp target/classes sebfisch.FileSearch src 'sealed interface'
+me@java-dev:~/java21-demo$ java -cp target/classes sebfisch.FileSearch src .java 'sealed interface'
 java.nio.file.AccessDeniedException: /home/me/java21-demo/src/main/java/sebfisch/expressions/Expr.java
 ```
 Although `Expr.java` is the only file without read access, no other results are returned from the search.
@@ -158,11 +160,12 @@ We can now change `FileMatches.from` to return a result of type `Partial<FileMat
 ```
 Now, the stream pipeline can be changed to include two more lines after the call to `FileMatches.from`.
 No other changes to the stream pipeline are necessary.
-As we do not throw an `UncheckedIOException` anymore, we do not need to handle it.
 ```diff
-        try (Stream<Path> files = Files.walk(folderPath).filter(Files::isRegularFile)) {
+        try (Stream<Path> files = Files.walk(folderPath)) {
             files
                     .map(Path::toAbsolutePath)
+                    .filter(Files::isRegularFile)
+                    .filter(filePath -> filePath.toString().endsWith(extension))
                     .map(filePath -> FileMatches.from(filePath, isMatching))
 +                   .peek(partial -> partial.ifFailure(System.err::println))
 +                   .mapMulti(Partial<FileMatches, IOException>::ifSuccess)
@@ -171,8 +174,7 @@ As we do not throw an `UncheckedIOException` anymore, we do not need to handle i
                     .map(FileMatches::matchingLines)
                     .mapMulti(List::forEach)
                     .forEach(System.out::println);
--       } catch (IOException | UncheckedIOException e) {
-+       } catch (IOException e) {
+        } catch (IOException | UncheckedIOException e) {
             System.err.println(e);
         }
 ```
@@ -875,13 +877,22 @@ We can rewrite the `main` method to use an imperative design instead of a stream
 ```java
     public static void main(final String[] args) {
         final Path folderPath = Path.of(args[0]);
-        final String regExp = args[1];
-        final Predicate<String> isMatching = Pattern.compile(regExp).asPredicate();
+        final String extension = args[1];
+        final Predicate<String> isMatching = Pattern.compile(args[2]).asPredicate();
 
-        try (Stream<Path> files = Files.walk(folderPath).filter(Files::isRegularFile)) {
+        try (Stream<Path> files = Files.walk(folderPath)) {
             final Iterable<Path> iterableFiles = () -> files.iterator();
+
             for (final Path file : iterableFiles) {
                 final Path filePath = file.toAbsolutePath();
+
+                if (!Files.isRegularFile(filePath)) {
+                    continue;
+                }
+
+                if (!filePath.toString().endsWith(extension)) {
+                    continue;
+                }
 
                 final FileMatches matches;
                 try {
