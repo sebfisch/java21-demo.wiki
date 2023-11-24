@@ -912,7 +912,7 @@ We can rewrite the `main` method to use an imperative design instead of a stream
                     System.out.println(line);
                 }
             }
-        } catch (IOException e) {
+        } catch (IOException | UncheckedIOException e) {
             System.err.println(e);
         }
     }
