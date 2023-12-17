@@ -321,6 +321,7 @@ The program should accept four command-line arguments:
 - the port to connect to
 - the number of clients connecting to the given host and port
 - the number of messages sent by each client before disconnecting
+
 Each client should wait up to one second before sending the first message 
 and up to two seconds before sending subsequent messages.
 Sent messages should contain a timestamp as well as numbers counting the client and its message.
