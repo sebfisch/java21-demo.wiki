@@ -209,4 +209,4 @@ Essentially, blocking operations on virtual threads are implemented with corresp
 and the Java VM implements asynchronous execution of virtual threads 
 in a way that looks like synchronous execution with blocking operations to application programmers.
 As a consequence, programmers can use this familiar programming model 
-with a much larger number of threads than was previously possible in Java.
+with a much larger number of threads than was previously practical in Java.
