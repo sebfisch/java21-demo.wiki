@@ -210,3 +210,118 @@ and the Java VM implements asynchronous execution of virtual threads
 in a way that looks like synchronous execution with blocking operations to application programmers.
 As a consequence, programmers can use this familiar programming model 
 with a much larger number of threads than was previously practical in Java.
+
+# Echo Server
+
+Server programs are typical examples where using a new thread for each request or connection is often conceptually the simplest choice.
+They also make frequent use of blocking operations for network communication which have the potential to negatively affect application throughput
+if blocked threads delay the execution of other threads.
+So, as our next example, we implement and experiment with a TCP server 
+that echoes every received input back to the client that sent it.
+```java
+public record Server(ServerSocket socket, ExecutorService executor) implements Closeable {
+    public static void main(String[] args) throws IOException {
+        try (Server server = new Server()) {
+            server.start();
+        }
+    }
+    private Server() throws IOException {
+        this(new ServerSocket(0), Executors.newVirtualThreadPerTaskExecutor());
+    }
+    public Server {
+        System.out.println("listening on port %s".formatted(socket.getLocalPort()));
+    }
+    @Override
+    public void close() throws IOException {
+        socket.close();
+        executor.shutdown();
+    }
+    private void start() throws IOException {
+        while (!socket.isClosed()) serve(socket.accept());
+    }
+    private void serve(Socket client) {
+        executor.submit(() -> {
+            try (BufferedReader reader = new BufferedReader(new InputStreamReader(client.getInputStream()));
+                 PrintWriter writer = new PrintWriter(client.getOutputStream(), true)) {
+                reader.lines().forEach(writer::println);
+            } finally {
+                client.close();
+            }
+            return null;
+        });
+    }
+}
+```
+We use `Executors.newVirtualThreadPerTaskExecutor()` to create a new virtual thread for every accepted client connection.
+For each of those connections, the server sends back everything it receives using `reader.lines().forEach(writer::println)`.
+
+When we start our server it connects to a random free local port and prints it.
+```console
+me@java-dev:~/java21-demo$ java -cp target/classes sebfisch.echo.Server
+listening on port 45173
+```
+We can then use
+[Netcat](https://en.wikipedia.org/wiki/Netcat)
+to connect to the server in a different terminal as follows.
+```console
+me@java-dev:~/java21-demo$ nc localhost 45173
+hello
+hello
+world
+world
+^C
+```
+The server accepts an arbitrary number of concurrent connections.
+Instead of creating all those connections by hand, we can use the shell script
+[`echo_clients.sh`](https://github.com/sebfisch/java21-demo/blob/solutions/echo_clients.sh)
+to create multiple connections each sending a given number of random messages.
+```console
+me@java-dev:~/java21-demo$ ./echo_clients.sh 
+Usage: ./echo_clients.sh <server_port> <number_of_clients> <number_of_messages>
+```
+Each client waits up to two seconds between sending messages, 
+so we can expect the script to run for up to twenty seconds when starting a single client sending ten messages.
+```console
+me@java-dev:~/java21-demo$ time ./echo_clients.sh 45173 1 10
+real	0m16.038s
+user	0m0.075s
+sys	0m0.007s
+```
+Even with ten or a hundred clients, the total run time does not increase significantly. 
+```console
+me@java-dev:~/java21-demo$ time ./echo_clients.sh 45173 10 10
+real	0m17.232s
+user	0m0.752s
+sys	0m0.092s
+me@java-dev:~/java21-demo$ time ./echo_clients.sh 45173 100 10
+real	0m17.812s
+user	0m8.099s
+sys	0m1.598s
+```
+With 1K and 10K clients, "sys" time gets larger than "real" time, 
+suggesting significant overhead due to a large number of network connections and/or operating system processes.
+```console
+me@java-dev:~/java21-demo$ time ./echo_clients.sh 45173 1000 10
+real	0m22.405s
+user	1m48.631s
+sys	0m42.325s
+me@java-dev:~/java21-demo$ time ./echo_clients.sh 45173 10000 10
+real	1m42.008s
+user	17m34.711s
+sys	4m38.797s
+```
+The shell script creates a new operating system process for each client.
+For a stress test of our server, we might need to re-implement the script in Java.
+
+## Task: Implement Echo Clients
+
+Write a command line Java program that can be used for testing the echo server.
+The program should accept four command-line arguments:
+- the host to connect to
+- the port to connect to
+- the number of clients connecting to the given host and port
+- the number of messages sent by each client before disconnecting
+Each client should wait up to one second before sending the first message 
+and up to two seconds before sending subsequent messages.
+Sent messages should contain a timestamp as well as numbers counting the client and its message.
+After sending a message, the client should verify that the server sent the same message back.
