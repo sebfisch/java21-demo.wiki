@@ -326,3 +326,43 @@ Each client should wait up to one second before sending the first message
 and up to two seconds before sending subsequent messages.
 Sent messages should contain a timestamp as well as numbers counting the client and its message.
 After sending a message, the client should verify that the server sent the same message back.
+
+# Summary
+
+Virtual threads are a lightweight implementation of threads that can be mounted to and unmounted from carrier threads 
+to not block operating system threads when executing blocking operations.
+As a result, high-throughput concurrent applications can be implemented using a simple thread-per-task execution model
+without handling asynchronous results explicitly, say using futures.
+
+As examples of blocking operations, we have seen `sleep` and IO operations.
+In general, the Java VM is planned to support the mounting and unmounting of virtual threads for every conceivable blocking operation.
+As of now, however, there are exceptions.
+Probably, the most important exception concerns thread synchronization using implicit locks with the `synchronized` keyword.
+Currently, virtual threads blocked on an implicit lock are *not* unmounted and *will* block their carrier thread.
+This problem is planned to be fixed in a future Java version.
+Thread synchronization with explicit locks (implementing the 
+[`Lock`](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/locks/Lock.html)
+interface) already supports the mounting and unmounting of virtual threads
+and can be used until the same functionality is provided for implicit locks.
+
+As virtual threads are automatically scheduled on a fixed number of carrier threads,
+it does not make sense to pool them.
+Instead of duplicating the effort for thread pooling, 
+it is generally preferable to create a new virtual thread for each task 
+instead of reusing virtual threads for multiple unrelated tasks.
+
+As a consequence, you might benefit from unlearning programming patterns used together with thread pools.
+For example,
+[`ThreadLocal`](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/ThreadLocal.html)
+variables are often used together with thread pools to avoid synchronization.
+Each pooled thread has its own instance of a thread-local variable that can be reused for unrelated tasks.
+While it is possible to use thread-local variables with virtual threads,
+this usually defeats their purpose because thread-local variables are *not* shared on the carrier threads.
+Instead, each virtual thread has its own instance of a thread-local variable just like each platform thread.
+
+[Scoped Values](https://openjdk.org/jeps/446) 
+are a preview feature that is intended to be used with virtual threads
+where previously one might have used thread-local variables.
+They are also useful together with another preview feature
+[Structured Concurrency](https://openjdk.org/jeps/453)
+which provides an API for coordinating threads with their child threads.
