@@ -187,6 +187,16 @@ real	0m10.670s
 user	0m15.926s
 sys	0m12.898s
 ```
+We can use Java's built-in Flight Recorder to collect more detailed information about the execution of our Sleep-Sort program.
+```console
+me@java-dev:~/java21-demo$ shuf -r -i 1-10 -n 10000 | java -cp target/classes -XX:StartFlightRecording:filename=SleepSort.jfr sebfisch.SleepSort
+[skipped output]
+```
+We can then use 
+[JDK Mission Control](https://openjdk.org/projects/jmc/)
+(JMC) to open the generated file `SleepSort.jfr` and get a detailed overview of the program's execution.
+JMC has a Threads section where virtual threads are grouped into a specific thread group.
+
 An important difference between platform threads and virtual threads is how they are mapped to operating system threads.
 While each new platform thread is executed on a new operating system thread,
 a large number of virtual threads are executed on a usually much smaller pool of operating system threads, so-called carrier threads.
