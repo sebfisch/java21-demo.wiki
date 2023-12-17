@@ -332,8 +332,8 @@ After sending a message, the client should verify that the server sent the same 
 Virtual threads are a lightweight implementation of threads that can be mounted to and unmounted from carrier threads 
 to not block operating system threads when executing blocking operations.
 As a result, high-throughput concurrent applications can be implemented using a simple thread-per-task execution model
-without handling asynchronous results explicitly, say using
-[Future](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/Future.html)s.
+without handling asynchronous results explicitly, say using a
+[Future](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/Future.html).
 
 As examples of blocking operations, we have seen `sleep` and IO operations.
 In general, the Java VM is planned to support the mounting and unmounting of virtual threads for every conceivable blocking operation.
