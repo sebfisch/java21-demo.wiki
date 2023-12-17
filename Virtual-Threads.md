@@ -4,7 +4,7 @@ Most changes related to virtual threads in JDK 21 are invisible at an API level
 because virtual threads are instances of the familiar `Thread` class.
 To illustrate the changes, we will look at several examples of concurrent programs.
 
-# Blocking Operations
+# Sleep Sort
 
 Virtual threads are especially beneficial in the presence of blocking operations like `sleep`.
 To compare different ways to execute tasks concurrently,
