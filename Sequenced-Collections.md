@@ -16,14 +16,14 @@ They can be grouped into different categories based on properties of the underly
 
 Some collections are ordered based on an element-based ordering defined by a
 [`Comparator`](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Comparator.html)
-or the natural ordering provided by
+or the *natural ordering* provided by
 [`Comparable`](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Comparable.html)
 implementations.
-In other collections, the encounter order is based on the so-called insertion order
+In other collections, the encounter order is based on the so-called *insertion order*
 that is determined by the order in which methods to add and remove elements have been called.
 
 Some collections can contain equal elements multiple times.
-Other collections cannot contain duplicates.
+Other collections cannot contain such duplicates.
 Maps are similar to the latter kind of collections
 because they cannot contain multiple entries with the same key.
 
@@ -45,7 +45,7 @@ and provide access to both ends:
 - `addFirst` and `addLast` insert elements
 - `removeFirst` and `removeLast` delete elements
 
-For maps corresponding methods are called differently:
+Corresponding methods for maps are called differently:
 - `firstEntry` and `lastEntry` query entries
 - `putFirst` and `putLast` insert entries
 - `pollFirstEntry` and `pollLastEntry` delete entries
