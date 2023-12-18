@@ -29,13 +29,11 @@ public record SleepSort(ExecutorService executor) {
     }
     private void sortInputs() {
         try (BufferedReader stdin = new BufferedReader(new InputStreamReader(System.in))) {
-            stdin.lines().map(Integer::parseInt).forEach(num -> {
-                executor.submit(() -> {
-                    TimeUnit.SECONDS.sleep(num);
-                    System.out.println(num);
-                    return null;
-                });
-            });
+            stdin.lines().map(Integer::parseInt).forEach(num -> executor.submit(() -> {
+                TimeUnit.SECONDS.sleep(num);
+                System.out.println(num);
+                return null;
+            }));
 
             executor.shutdown();
             executor.awaitTermination(1, TimeUnit.MINUTES);
