@@ -250,7 +250,7 @@ public record Server(ServerSocket socket, ExecutorService executor) implements C
     }
 }
 ```
-We use `Executors.newVirtualThreadPerTaskExecutor()` to create a new virtual thread for every accepted client connection.
+We use `Executors.newVirtualThreadPerTaskExecutor` to create a new virtual thread for every accepted client connection.
 For each of those connections, the server sends back everything it receives using `reader.lines().forEach(writer::println)`.
 
 When we start our server it connects to a random free local port and prints it.
