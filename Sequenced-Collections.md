@@ -64,3 +64,119 @@ likely involved weighing simplicity against specificity.
 Unsupported operations from the table above are implemented using `UnsupportedOperationException`.
 
 Sequenced collections also define a `reversed` method that returns a view of the collection they are called on with reversed encounter order.
+
+# Using Sequenced Collections
+
+As an example of using sequenced collections,
+we will extend the echo server presented in the section on [[Virtual Threads]]
+so it can print the most recently echoed messages to the terminal.
+Based on an existing implementation of `SequencedCollection`,
+we will define a container with a fixed capacity
+that only stores the most recently added elements.
+
+The echo server is multi-threaded so we need to use a thread-safe sequenced collection to store the messages.
+We could define a synchronized wrapper (or use a predefined one) around any sequenced collection to make it thread safe.
+Alternatively, we can use
+[concurrent collections](https://docs.oracle.com/javase/tutorial/essential/concurrency/collections.html).
+Unlike synchronized wrappers, concurrent collections are not governed by a single exclusion lock.
+As a consequence, they might be beneficial for maintaining the throughput of our server.
+
+To help pick an appropriate concurrent sequenced collection, we group them using the same criteria as before.
+
+| | insertion order | element-based order |
+| ---: | --- | --- |
+| with duplicates | `ConcurrentLinkedDeque` | |
+| without duplicates | | `ConcurrentSkipListSet` |
+| maps | | `ConcurrentSkipListMap` |
+
+Ideally, we would like to use an insertion-ordered concurrent sequenced collection without duplicates (a hypothetical `ConcurrentLinkedHashSet`) to benefit from the repositioning of existing elements on insertion.
+However, such an implementation is not available in the standard library.
+All provided sequenced collections without duplicates are based on element-based ordering, 
+but our use case requires insertion-based ordering.
+If we want to use a predefined concurrent collection to store the most recent messages sent to our echo server
+then `ConcurrentLinkedDeque` is the only option.
+
+We can implement a container of a given number of most recently added elements as follows.
+```java
+public record MostRecentlyAdded<T>(int capacity, SequencedCollection<T> elements) {
+    public MostRecentlyAdded(int capacity) {
+        this(capacity, new ConcurrentLinkedDeque<>());
+    }
+    public void add(T elem) {
+        elements.addLast(elem);
+        while (capacity < elements.size()) {
+            elements.removeFirst();
+        }
+    }
+}
+```
+Note that the calls to `addLast`, `size`, and `removeFirst` are not synchronized.
+As a consequence, the capacity of our container might deviate from the intended capacity
+if multiple threads call the `add` method concurrently.
+Moreover, the container can hold the same element multiple times,
+which might be relevant when the echo server receives the same message repeatedly.
+
+We can extend the echo server as follows to collect the most recently received messages.
+```diff
+-public record Server(ServerSocket socket, ExecutorService executor) implements Closeable {
++public record Server(ServerSocket socket, ExecutorService executor, MostRecentlyAdded<String> messages) implements Closeable {
+     public static void main(String[] args) throws IOException {
+         try (Server server = new Server()) {
++            handleInput();
+             server.start();
+         }
+     }
+     private Server() throws IOException {
+-        this(new ServerSocket(0), Executors.newVirtualThreadPerTaskExecutor());
++        this(new ServerSocket(0), Executors.newVirtualThreadPerTaskExecutor(), new MostRecentlyAdded<>(20));
+     }
+     public Server {
+         System.out.println("listening on port %s".formatted(socket.getLocalPort()));
+     }
+     @Override
+     public void close() throws IOException {
+         socket.close();
+         executor.shutdown();
+     }
++    private void handleInput() {
++        executor.submit(() -> {
++            try (BufferedReader reader = new BufferedReader(new InputStreamReader(System.in));
++                 PrintWriter writer = new PrintWriter(System.out, true)) {
++                reader.lines().forEach(unused -> messages.elements().forEach(writer::println));
++            }
++            return null;
++        });
++    }
+     private void start() throws IOException {
+         while (!socket.isClosed()) serve(socket.accept());
+     }
+     private void serve(Socket client) {
+         executor.submit(() -> {
+             try (BufferedReader reader = new BufferedReader(new InputStreamReader(client.getInputStream()));
+                  PrintWriter writer = new PrintWriter(client.getOutputStream(), true)) {
+-                reader.lines().forEach(writer::println);
++                reader.lines().forEach(msg -> {
++                    messages.add(msg);
++                    writer.println(msg);
++                });
+             } finally {
+                 client.close();
+             }
+             return null;
+         });
+     }
+ }
+```
+The new method `handleInput` starts a new virtual thread that reads lines from standard input 
+and reacts to each line by printing the twenty most recent messages received by the server.
+Messages are collected before returning them to their sender in the `serve` method.
+
+## Task: Synchronized Wrapper of `LinkedHashSet`
+
+Change the implementation of `MostRecentlyAdded` to use a `LinkedHashSet` instead of a `ConcurrentLinkedDeque`.
+`LinkedHashSet` is not thread-safe, so you should synchronize write access in your implementation.
+Try using both implicit locks (via the `synchronized` keyword) 
+as well as explicit locks (via an appropriate implementation of the `Lock` interface.)
+Which implementation would you expect to perform better when used in the echo server?
+Compare the throughput of the different variants using your implementation of the stress test from a previous task or
+[the one provided on the solutions branch](https://github.com/sebfisch/java21-demo/blob/solutions/src/main/java/sebfisch/echo/Clients.java).
