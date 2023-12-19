@@ -174,7 +174,7 @@ Messages are collected before returning them to their sender in the `serve` meth
 ## Task: Synchronized Wrapper of `LinkedHashSet`
 
 Change the implementation of `MostRecentlyAdded` to use a `LinkedHashSet` instead of a `ConcurrentLinkedDeque`.
-`LinkedHashSet` is not thread-safe, so you should synchronize write access in your implementation.
+`LinkedHashSet` is not thread-safe, so you should synchronize access to the stored elements in your implementation.
 Try using both implicit locks (via the `synchronized` keyword) 
 as well as explicit locks (via an appropriate implementation of the `Lock` interface.)
 Which implementation would you expect to perform better when used in the echo server?
