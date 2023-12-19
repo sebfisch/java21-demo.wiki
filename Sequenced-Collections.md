@@ -268,3 +268,6 @@ real	0m21.721s
 user	0m21.208s
 sys	0m10.469s
 ```
+That virtual threads blocked on an implicit lock are not unmounted from their carrier thread,
+might explain why the variant using explicit locks has slightly higher throughput.
+However, for a definitive evaluation more rigorous benchmarks would be necessary.
