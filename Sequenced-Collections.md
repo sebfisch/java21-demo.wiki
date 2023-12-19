@@ -12,7 +12,7 @@ defines similar operations for maps with a defined encounter order of entries.
 # Affected Collection Types
 
 Various existing collection types now implement the new interfaces in JDK 21.
-They can be grouped into different categories based on properties of the underlying encounter order.
+They can be grouped into different categories based on characteristics of the underlying encounter order.
 
 Some collections are ordered based on an element-based ordering defined by a
 [`Comparator`](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Comparator.html)
