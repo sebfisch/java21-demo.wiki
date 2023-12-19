@@ -297,7 +297,7 @@ user	0m8.099s
 sys	0m1.598s
 ```
 With 1K and 10K clients, "sys" time gets larger than "real" time, 
-suggesting significant overhead due to a large number of network connections and/or operating system processes.
+suggesting significant overhead due to a large number of network connections and/or operating system processes created by the shell script.
 ```console
 me@java-dev:~/java21-demo$ time ./echo_clients.sh 45173 1000 10
 real	0m22.405s
