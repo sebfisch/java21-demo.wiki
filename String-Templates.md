@@ -81,7 +81,6 @@ is a functional interface parameterized by result and exception types.
 We can implement it by providing the `process` method, say as a lambda expression.
 As an example, we define a template processor that parses arithmetic expressions defined in the part about [[Pattern Matching]].
 ```java
-public record Parser(Scanner input) {
     public static StringTemplate.Processor<Expr, IllegalArgumentException> EXPR = template -> {
         List<Object> invalidValues = template.values()
                 .stream()
@@ -92,8 +91,6 @@ public record Parser(Scanner input) {
         }
         return new Parser(template.interpolate()).parseExpression();
     };
-    // previous definitions omitted
-}
 ```
 This template processor returns values of type `Expr`.
 It throws an `IllegalArgumentException` when trying to interpolate values that are not integers.
