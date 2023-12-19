@@ -171,7 +171,7 @@ The new method `handleInput` starts a new virtual thread that reads lines from s
 and reacts to each line by printing the twenty most recent messages received by the server.
 Messages are collected before returning them to their sender in the `serve` method.
 
-## Task: Synchronized Wrapper of `LinkedHashSet`
+## Task: Synchronized Wrapper for `LinkedHashSet`
 
 Change the implementation of `MostRecentlyAdded` to use a `LinkedHashSet` instead of a `ConcurrentLinkedDeque`.
 `LinkedHashSet` is not thread-safe, so you should synchronize access to the stored elements in your implementation.
@@ -180,3 +180,91 @@ as well as explicit locks (via an appropriate implementation of the `Lock` inter
 Which implementation would you expect to perform better when used in the echo server?
 Compare the throughput of the different variants using your implementation of the stress test from a previous task or
 [the one provided on the solutions branch](https://github.com/sebfisch/java21-demo/blob/solutions/src/main/java/sebfisch/echo/Clients.java).
+
+# Solutions
+
+## Synchronized Wrapper for `LinkedHashSet`
+
+Here is the same stress test used before when using an echo server that collects the most recent messages in a `ConcurrentLinkedDeque`.
+```console
+me@java-dev:~/java21-demo$ time ./java.sh sebfisch.echo.Clients localhost 39485 10000 10
+real	0m19.957s
+user	0m22.845s
+sys	0m12.338s
+```
+It is a bit slower than the server not collecting messages but not by much.
+We can use implicit locks to synchronize access to a `LinkedHashSet` as follows.
+```diff
+ public record MostRecentlyAdded<T>(int capacity, SequencedCollection<T> elements) {
+     public MostRecentlyAdded(int capacity) {
+-        this(capacity, new ConcurrentLinkedDeque<>());
++        this(capacity, new LinkedHashSet<>());
+     }
+-    public void add(T elem) {
++    public synchronized void add(T elem) {
+         elements.addLast(elem);
+         while (capacity < elements.size()) {
+             elements.removeFirst();
+         }
+     }
++    public synchronized void forEach(Consumer<T> action) {
++        elements.forEach(action);
++    }
+ }
+```
+We add a `forEach` method for synchronized read access and use it in the server instead of accessing the elements directly from a different thread.
+```diff
+     private void handleInput() {
+         executor.submit(() -> {
+             try (BufferedReader reader = new BufferedReader(new InputStreamReader(System.in));
+                  PrintWriter writer = new PrintWriter(System.out, true)) {
+-                reader.lines().forEach(unused -> messages.elements().forEach(writer::println));
++                reader.lines().forEach(unused -> messages.forEach(writer::println));
+             }
+             return null;
+         });
+     }
+```
+The same stress test used before takes around five seconds longer now.
+```console
+me@java-dev:~/java21-demo$ time ./java.sh sebfisch.echo.Clients localhost 41763 10000 10
+real	0m24.874s
+user	0m22.949s
+sys	0m10.934s
+```
+Here is an alternative implementation of `MostRecentlyAdded` using an explicit lock.
+```java
+public record MostRecentlyAdded<T>(int capacity, SequencedCollection<T> elements, Lock lock) {
+    public MostRecentlyAdded(int capacity) {
+        this(capacity, new LinkedHashSet<>(), new ReentrantLock());
+    }
+    public SequencedCollection<T> add(T elem) {
+        lock.lock();
+        try {
+            elements.addLast(elem);
+            SequencedCollection<T> removed = new LinkedList<>();
+            while (capacity < elements.size()) {
+                removed.addLast(elements.removeFirst());
+            }
+            return removed;
+        } finally {
+            lock.unlock();
+        }
+    }
+    public void forEach(Consumer<T> action) {
+        lock.lock();
+        try {
+            elements.forEach(action);
+        } finally {
+            lock.unlock();
+        }
+    }
+}
+```
+The test runs a bit faster now but not as fast as with the concurrent collection.
+```console
+me@java-dev:~/java21-demo$ time ./java.sh sebfisch.echo.Clients localhost 37995 10000 10
+real	0m21.721s
+user	0m21.208s
+sys	0m10.469s
+```
