@@ -377,7 +377,6 @@ for the echo server in Java.
 Using this implementation instead of the shell script, the stress tests runs five times faster when using 10K clients to send 100K messages in total:
 ```console
 me@java-dev:~/java21-demo$ time java -cp target/classes sebfisch.echo.Clients localhost 42857 10000 10
-
 real	0m19.385s
 user	0m24.312s
 sys	0m12.239s
