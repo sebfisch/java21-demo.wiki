@@ -108,4 +108,4 @@ We can use this template processor to rewrite a test defined earlier as follows.
 ```
 The presented examples show that string templates can be used to create values of any data type.
 The explicit use of template processors for string interpolation allows for domain-specific checks to be performed.
-As a result String Templates are a safe and extensible mechanism for parsing custom data.
+As a result String Templates are a safe and extensible mechanism for parsing custom data embedded into Java programs.
