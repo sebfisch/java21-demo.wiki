@@ -365,3 +365,20 @@ where previously one might have used thread-local variables.
 They are also useful together with another preview feature
 [Structured Concurrency](https://openjdk.org/jeps/453)
 which provides an API for coordinating threads with their child threads.
+
+# Solutions
+
+## Implement Echo Clients
+
+We can use virtual threads to implement
+[`Clients`](https://github.com/sebfisch/java21-demo/blob/solutions/src/main/java/sebfisch/echo/Clients.java)
+for the echo server in Java.
+
+Using this implementation instead of the shell script, the stress tests runs five times faster when using 10K clients to send 100K messages in total:
+```console
+me@java-dev:~/java21-demo$ time java -cp target/classes sebfisch.echo.Clients localhost 42857 10000 10
+
+real	0m19.385s
+user	0m24.312s
+sys	0m12.239s
+```
