@@ -271,7 +271,7 @@ world
 ```
 The server accepts an arbitrary number of concurrent connections.
 Instead of creating all those connections by hand, we can use the shell script
-[`echo_clients.sh`](https://github.com/sebfisch/java21-demo/blob/solutions/echo_clients.sh)
+[`echo_clients.sh`](https://github.com/sebfisch/java21-demo/blob/main/echo_clients.sh)
 to create multiple connections each sending a given number of random messages.
 ```console
 me@java-dev:~/java21-demo$ ./echo_clients.sh 
