@@ -15,25 +15,13 @@ JDK 21 has additional preview features related to pattern matching, concurrency,
 but we leave those to be discussed elsewhere.
 
 This demo uses example programs to show how the mentioned features enable new ways to write programs.
-It contains tasks to extend those programs so you can run your own experiments.
+It contains tasks to extend those programs so you can run experiments yourself.
 You can clone this repository and open it in your favorite Java IDE,
 or use a predefined development environment with [VSCode Dev Containers](https://code.visualstudio.com/docs/devcontainers/tutorial).
 If you are using Maven (or the predefined environment) you can run `mvn test` to check if your environment is setup properly.
 
-In the first part about [[Pattern Matching]]
-we define an immutable data type for arithmetic expressions together with operations to transform them. 
-After discussing the new pattern matching features with a simple example
-we look at more advanced programming patterns 
-allowing to implement complex recursive operations in a compositional style.
-We will also see different examples of how error handling can be improved for programs written in functional style,
-by using a custom data type extending the idea of the Optional API.
-
-In the second part about [[Virtual Threads]]
-we will implement a simple server application 
-and compare its performance when using different underlying thread implementations.
-We will also extend the implementation with a specific kind of logging 
-to try out the new interfaces for [[Sequenced Collections]].
-
-In the final part about [[String Templates]] 
-we will look at a preview of how string interpolation will work in a future version of Java
-and implement a custom template processor for arithmetic expressions.
+This Demo has four parts.
+- Part 1 introduces new features for [[Pattern Matching]] in Java, simplifying the handling of algebraic data types defined using sealed classes and records. It demonstrates practical applications in error handling and data traversal with use cases like file search and transformations of tree-structured data. Pattern matching can make programs safer with compile-time checks for exhaustiveness and enables functional programming patterns that allow for more compositional program designs.
+- Part 2 introduces [[Virtual Threads]], a new lightweight thread implementation, focused on high-throughput concurrency. It demonstrates the advantage of virtual threads in scenarios with blocking operations, e.g. for network communication, comparing different threading models like pooling and creating a new thread for each new task. It also introduces tools to monitor the resource usage of Java programs.
+- Part 3 introduces [[Sequenced Collections]], new interfaces in the Collections Framework for collections with a defined order of elements, unifying and extending the functionality of existing collection types. It demonstrates the extension of a server application with sequenced collections, providing insights into real-world applications and considerations for thread safety and collection characteristics.
+- Part 4 introduces [[String Templates]], a new syntax and API for safe and extensible string interpolation in Java. It demonstrates how to use predefined template processors and define new ones for custom data types.
