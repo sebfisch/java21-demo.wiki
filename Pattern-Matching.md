@@ -1072,18 +1072,12 @@ Here are tests for `partialValue` mimicking the previous tests.
     @Test
     void testPartialDivisionByZero() {
         final Expr expr = new Expr.Div(Expr.Small.ONE, Expr.Small.ZERO);
-        assertTrue(
-                expr.partialValue() instanceof Partial.Failure(var e)
-                && e instanceof ArithmeticException
-        );
+        assertTrue(expr.partialValue() instanceof Partial.Failure(ArithmeticException e));
     }
     @Test
     void testPartialIntOverflow() {
         final Expr expr = new Expr.Add(new Expr.Num(Integer.MAX_VALUE), Expr.Small.ONE);
-        assertTrue(
-                expr.partialValue() instanceof Partial.Failure(var e)
-                && e instanceof ArithmeticException
-        );
+        assertTrue(expr.partialValue() instanceof Partial.Failure(ArithmeticException e));
     }
     @Test
     void testPartialDivOverflow() {
@@ -1091,10 +1085,7 @@ Here are tests for `partialValue` mimicking the previous tests.
                 new Expr.Num(Integer.MIN_VALUE),
                 new Expr.Neg(Expr.Small.ONE)
         );
-        assertTrue(
-                expr.partialValue() instanceof Partial.Failure(var e)
-                && e instanceof ArithmeticException
-        );
+        assertTrue(expr.partialValue() instanceof Partial.Failure(ArithmeticException e));
     }
 ```
 Record patterns in `instanceof` expressions are useful to check the wrapped exception.
